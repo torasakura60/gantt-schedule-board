@@ -1,0 +1,257 @@
+
+# ---------- 12/5 新仕様: 縦タブ・認識コード・見出し単位の追加読み込み・見出し一覧・見出しごとの読み取り専用 ----------
+import re as _re
+# 縦タブ（折りたたみ可）
+cut('.tabs{display:flex;gap:2px;','.tabs .sc{',
+'''.mainrow{display:flex;gap:12px;align-items:flex-start;min-width:0}
+.screens{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+.tabs{display:flex;flex-direction:column;gap:2px;width:184px;flex:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px;position:sticky;top:12px}
+.tabs button{border:0;background:none;padding:8px 8px;cursor:pointer;color:var(--ink2);border-radius:6px;text-align:left;white-space:nowrap;display:flex;align-items:center;gap:8px;border-left:3px solid transparent;overflow:hidden}
+.tabs button:hover{background:var(--hover)}
+.tabs button[aria-selected="true"]{color:var(--ink);background:var(--accent-soft);border-left-color:var(--accent);font-weight:700}
+.tabs .ic{width:20px;text-align:center;flex:none;font-size:14px}
+.tabs .navtg{font-size:12px;border-bottom:1px solid var(--line);border-radius:6px 6px 0 0;margin-bottom:4px;border-left-color:transparent!important;background:none!important;font-weight:400!important}
+body.navc .tabs{width:48px}
+body.navc .tabs .lbl{display:none}
+@media (max-width:760px){.mainrow{flex-direction:column;align-items:stretch}.tabs{flex-direction:row;width:auto!important;overflow-x:auto;position:static}.tabs .navtg{display:none}body.navc .tabs .lbl{display:inline}}
+.row.ro .c-add button{visibility:hidden}.row.ro .b{cursor:default}.row.ro .b .rz{display:none}.row.ro .c-name{cursor:default}
+.lock{margin-left:6px;font-size:12px;flex:none}
+.codebox{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--head)}
+.codebox input{width:80px;font-family:var(--f-mono);text-transform:uppercase;letter-spacing:.1em}
+''')
+rep('  <nav class="tabs" role="tablist" aria-label="画面">',
+    '  <div class="mainrow">\n  <nav class="tabs" role="tablist" aria-label="画面" aria-orientation="vertical">\n    <button type="button" class="navtg" id="navTg" aria-expanded="true" title="タブを折りたたむ"><span class="ic" aria-hidden="true">«</span><span class="lbl">折りたたむ</span></button>')
+_ic={'gantt':'📊','cats':'🎨','settings':'⚙️','file':'📁','help':'❔'}
+def _tab(m):
+    k=m.group(2);inner=m.group(3);plain=_re.sub('<[^>]+>','',inner)
+    return f'{m.group(1)[:-1]} title="{plain}"><span class="ic" aria-hidden="true">{_ic[k]}</span><span class="lbl">{inner}</span></button>'
+src,_n=_re.subn(r'(<button type="button" role="tab" data-scr="(\w+)" aria-selected="\w+">)(.*?)</button>',_tab,src);assert _n==5,_n
+rep('  </nav>\n','  </nav>\n  <div class="screens">\n')
+
+# SC-04: 認識コード
+rep('<div class="tbl-wrap" style="margin-top:12px"><table class="t" id="catTbl"></table></div>',
+ '''<div class="codebox"><label class="fld" style="width:auto;margin:0"><span class="req">認識コード（英大文字3文字）</span><input type="text" id="cCode" maxlength="3" placeholder="MAN" aria-describedby="cCodeNote"></label><button type="button" class="btn primary" id="cApply">適用</button>
+        <div class="note" id="cCodeNote" style="flex:1;min-width:240px">このExcelの項目を見分ける3文字です。「適用」を押すと、項目IDを「コード-連番」（例: MAN-01）にします。ほかのExcelから読み込んだ項目（別のコード）のIDは変えません。並び順はIDとは別に「並び」で決めます。</div></div>
+      <div class="tbl-wrap" style="margin-top:12px"><table class="t" id="catTbl"></table></div>''')
+
+# SC-06: 項目マスタの追加を削除、見出し一覧を追加
+rep('''        <button type="button" class="btn" id="appendBtn" title="別のExcelの「一覧」シートのスケジュールと項目を、今のデータに足します">スケジュールの追加</button>
+        <button type="button" class="btn" id="appendCatBtn" title="別のExcelの「項目マスタ」シートから、まだない項目を足します">項目マスタの追加</button>''',
+ '''        <button type="button" class="btn" id="appendBtn" title="別のExcelから見出しを選んで、中のスケジュール・項目と項目マスタを今のデータに足します">スケジュールの追加</button>''')
+rep('''<div class="note" id="fsNote" style="margin-top:8px"></div>
+    </div>
+  </section>
+</div>''','''<div class="note" id="fsNote" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h2>読み込んでいる見出し <span class="note" id="hdCount"></span></h2>
+      <div class="note">「出力」のチェックを外した見出しは、保存するときExcelに書き出しません（画面には残ります）。「読み取り専用」にした見出しは、中の項・スケジュール・項目を変えられなくなります（この設定はExcelに保存されます）。</div>
+      <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn" id="hdAll">すべて出力する</button><button type="button" class="btn" id="hdNone">すべて出力しない</button></div>
+      <div class="tbl-wrap" style="margin-top:8px"><table class="t" id="hdTbl"></table></div>
+    </div>
+  </section>
+  </div></div>
+</div>''')
+rep("document.getElementById('appendCatBtn').onclick=()=>appendCats();\n","")
+
+# 全体の「読み取り専用」チェックを削除（見出しごとにする）
+src,_n=_re.subn(r'<label class="sw" title="ONのあいだはスケジュールや項目の追加・変更・削除ができません"><input type="checkbox" id="roChk"> 読み取り専用</label><span class="vsep"></span>','',src);assert _n==1
+src,_n=_re.subn(r"document\.getElementById\('roChk'\)\.addEventListener\('change',[^\n]*\n",'',src);assert _n==1
+rep("setRO(lsGet('gantt.ro')==='1');","")
+
+# 読み取り専用のチェックを見出し単位に
+rep("function openBar(id,pre={}){if(roBlock())return;","function openBar(id,pre={}){if(roBlock(id||pre.row))return;")
+rep("function deleteBar(id){if(roBlock())return;","function deleteBar(id){if(roBlock(id))return;")
+rep("if(a.dataset.act!=='edit'&&roBlock())return;","if(a.dataset.act!=='edit'&&roBlock(id))return;")
+rep("function openReparent(){if(roBlock())return;const L=topSel();if(!L.length){",
+    "function openReparent(){const L0=topSel(),L=L0.filter(r=>!isRO(r.id));if(L0.length&&!L.length){roBlock(L0[0].id);return}if(!L.length){")
+rep("const opts=order.filter(r=>!bad.has(r.id)&&r.kind!=='通常');","const opts=order.filter(r=>!bad.has(r.id)&&r.kind!=='通常'&&!isRO(r.id));")
+rep("function dupRow(rid){if(roBlock())return;","function dupRow(rid){if(roBlock(rid))return;")
+rep("function openUnd(rowId){if(roBlock())return;","function openUnd(rowId){if(roBlock(rowId))return;")
+rep("function openRow(id,pre={}){if(roBlock())return;","function openRow(id,pre={}){if(roBlock(id||pre.parent))return;")
+rep("const parents=S.rows.filter(x=>x.id!==r.id&&","const parents=S.rows.filter(x=>x.id!==r.id&&(!isRO(x.id)||x.id===r.parent)&&")
+rep("const b=S.bars.find(x=>x.id===el.dataset.bar);drag={","const b=S.bars.find(x=>x.id===el.dataset.bar);if(isRO(b.row))return;drag={")
+rep("const ok=!hasKids(rid)&&S.rows.find(x=>x.id===rid).kind==='通常';","const ok=!hasKids(rid)&&S.rows.find(x=>x.id===rid).kind==='通常'&&!isRO(rid);")
+rep("rdrag={src:c.dataset.editRow,","if(isRO(c.dataset.editRow))return;rdrag={src:c.dataset.editRow,")
+rep("  {const k=kindErr(s.kind,P);if(k)return{err:k}}\n","  {const k=kindErr(s.kind,P);if(k)return{err:k}}\n  if(P&&isRO(P.id))return{err:'読み取り専用の見出しの中には移せません'};\n")
+rep("html+=`<div class=\"row ${kindCls}${S.ui.msel.has(r.id)?' rsel':''}\"","html+=`<div class=\"row ${kindCls}${S.ui.msel.has(r.id)?' rsel':''}${isRO(r.id)?' ro':''}\"")
+rep('<span class="tx" title="${esc(r.name)}（ダブルクリックでスケジュールの編集）">${esc(r.name)}</span>',
+    '<span class="tx" title="${esc(r.name)}（ダブルクリックでスケジュールの編集）">${esc(r.name)}</span>${r.kind===\'見出し\'&&r.ro?\'<span class="lock" title="読み取り専用（「ファイル」タブの見出し一覧で切り替え）">🔒</span>\':\'\'}')
+
+# 状態: 認識コード、見出しID・読込元・読み取り専用
+rep("count:'WORKDAY',shownw:1},","count:'WORKDAY',shownw:1,code:''},")
+rep("const pushUndo=()=>{undoStack.push(JSON.stringify({bars:S.bars,rows:S.rows,pend:S.pend,cats:S.cats}));",
+    "const pushUndo=()=>{undoStack.push(JSON.stringify({bars:S.bars,rows:S.rows,pend:S.pend,cats:S.cats,code:S.set.code}));")
+rep("if(o.cats)S.cats=o.cats;dirty();","if(o.cats)S.cats=o.cats;if(o.code!==undefined)S.set.code=o.code;dirty();if(S.ui.scr==='cats')renderCats();")
+rep("function info(){const el=document.getElementById('fileinfo');","function info(){renderHeads();const el=document.getElementById('fileinfo');")
+rep("function renderCats(){const used=id=>S.bars.filter(b=>b.cat===id).length;","function renderCats(){document.getElementById('cCode').value=S.set.code||'';const used=id=>S.bars.filter(b=>b.cat===id).length+S.pend.filter(b=>b.cat===id).length;")
+rep("document.getElementById('catAdd').onclick=()=>{const n=Math.max(...S.cats.map(c=>+c.id.slice(1)))+1;const id='C'+String(n).padStart(2,'0');",
+    "document.getElementById('catAdd').onclick=()=>{const id=newCatId();")
+
+# 読み込み
+rep("if(kv['非稼働日を塗る'])","{const c=str(kv['認識コード']).toUpperCase();set.code=/^[A-Z]{3}$/.test(c)?c:''}\n  if(kv['非稼働日を塗る'])")
+rep("  const catId=name=>{","  {const M=only?[]:sh('項目マスタ')||[];if(M.some(r=>r['並び順']!==''&&r['並び順']!==undefined)){const pos={};M.forEach((r,i)=>{pos[str(r['項目ID'])]=r['並び順']===''?9999+i:+r['並び順']});cats.sort((a,b)=>(pos[a.id]??9999)-(pos[b.id]??9999))}}\n  const catId=name=>{")
+rep("vendor:str(r['担当']),st:stId(r['Status']),owner:''};",
+    "vendor:str(r['担当']),st:stId(r['Status']),owner:''};if(row.kind==='見出し'){row.hid=str(r['見出しID']);row.src=str(r['読込元']);row.ro=str(r['読み取り専用'])&&str(r['読み取り専用'])!=='×'?1:0}")
+
+# 書き出し: 一覧に見出しID・読込元・読み取り専用、出力しない見出しを除く、設定に認識コード、項目マスタに並び順
+rep("walk('',1);","walk('',1);const SKIP=outSkip();for(let i=order.length-1;i>=0;i--)if(SKIP.has(order[i][0].id))order.splice(i,1);const OUTB=new Set([...S.bars,...S.pend].filter(b=>!SKIP.has(b.row)).map(b=>b.id));")
+rep("'先行項目ID','ずらし日数','備考'];","'先行項目ID','ずらし日数','備考','見出しID','読込元','読み取り専用'];")
+rep("b?b.pred:'',b&&b.pred?b.lag:'',note]);","b&&OUTB.has(b.pred)?b.pred:'',b&&OUTB.has(b.pred)?b.lag:'',note,(headOf(r.id)||{}).hid||'',r.kind==='見出し'?(r.src||CUR.name||''):'',r.kind==='見出し'&&r.ro?'○':'']);")
+rep("ws['!cols']=[11,11,7,7,10,34,20,9,16,30,11,11,9,11,8,24].map(","ws['!cols']=[11,11,7,7,10,34,20,9,16,30,11,11,9,11,8,24,17,28,10].map(")
+rep("['日数の数え方',st.count==='WORKDAY'?","['認識コード',st.code||'','項目IDの頭に付く英大文字3文字（例: MAN-01）'],['日数の数え方',st.count==='WORKDAY'?")
+rep("const catS=sheet([['項目ID','項目','色','凡例に出す','有効','使用数'],...S.cats.map(c=>[c.id,c.name,c.color,c.legend?'○':'',c.on?'○':'',S.bars.filter(b=>b.cat===c.id).length+S.pend.filter(b=>b.cat===c.id).length])],[9,20,10,10,6,8],",
+    "const catS=sheet([['項目ID','項目','色','凡例に出す','有効','使用数','並び順'],...S.cats.map((c,i)=>[c.id,c.name,c.color,c.legend?'○':'',c.on?'○':'',S.bars.filter(b=>b.cat===c.id).length+S.pend.filter(b=>b.cat===c.id).length,i+1])],[10,20,10,10,6,8,8],")
+rep("['・備考: 開始日＝終了日の項目は「マイルストン（◆）」。日付未定の項目は開始日・終了日が空（黄色）。'],",
+    "['・備考: 開始日＝終了日の項目は「マイルストン（◆）」。日付未定の項目は開始日・終了日が空（黄色）。'],['・見出しID: 見出しごとの15桁の番号。その見出しの中の行すべてに入る。追加読み込みで「同じ見出しか」を見分けるのに使うので変えないこと。'],['・読込元・読み取り専用: 見出しの行だけに入る。読込元は、その見出しを最初に読み込んだExcelの名前。読み取り専用が「○」の見出しは、アプリで変えられない。'],['・項目マスタの項目IDは「認識コード-連番」（例: MAN-01）。認識コードは設定シートにある。'],")
+
+# 開いたとき: 見出しID・読込元を補う、認識コードがなければ案内
+rep("applyState(R.state);CUR={name:pick.file.name,handle:pick.handle,mod:pick.file.lastModified,extra:[]};isDirty=false;savedAt='';info();",
+    "applyState(R.state);CUR={name:pick.file.name,handle:pick.handle,mod:pick.file.lastModified,extra:[]};isDirty=false;savedAt='';if(fixHeads(pick.file.name))isDirty=true;info();")
+rep("は対象名の横に「未定」と出ます`:''}）`)}","は対象名の横に「未定」と出ます`:''}）`);\n  if(!S.set.code)setTimeout(()=>askCode('このExcelには認識コードがありません。'),400)}")
+
+# 保存: チェックした見出しだけ
+rep("async function save(){\n  if(!CUR.handle)return saveAs();","async function save(){\n  if(!await outOk())return;\n  if(!CUR.handle)return saveAs();")
+
+# 操作方法
+rep("<li>読み取り専用：チェック中は追加・変更・削除・並べ替えができません（開閉と絞り込みはできます）</li>",
+    "<li>読み取り専用：「ファイル」タブの見出し一覧で、見出しごとに切り替えます。読み取り専用の見出し（🔒）の中は、追加・変更・削除・並べ替え・親の変更ができません（開閉・絞り込み・画像で出力はできます）</li><li>左のタブ：いちばん上の「«」で折りたためます（ブラウザが覚えます）</li>")
+rep("「ファイル」タブで、開く・スケジュールの追加・項目マスタの追加・新規作成・保存ができます。","「ファイル」タブで、開く・スケジュールの追加・新規作成・保存ができます。読み込んでいる見出しの一覧で、保存するときに出力する見出しと、読み取り専用の見出しを選べます。")
+cut('<h3>「スケジュールの追加」のルール</h3>','<h3>β版でまだできないこと</h3>','''<h3>「スケジュールの追加」のルール</h3>
+      <div class="tbl-wrap"><table class="t">
+        <tr><th>項目</th><th>扱い</th></tr>
+        <tr><td>流れ</td><td>「スケジュールの追加」→ Excelを選ぶ →「読み込む見出しの選択」で見出しにチェック →「読み込む」。選んだ見出しの中の項・スケジュール・項目をまとめて読み込みます。</td></tr>
+        <tr><td>認識コード</td><td>今のデータと、読み込むExcelの両方に認識コード（英大文字3文字）が必要です。ないExcelは読み込めません。そのExcelを開いて「項目マスタ」画面で決めて保存してください。</td></tr>
+        <tr><td>項目マスタ</td><td>読み込むExcelの項目マスタも一緒に読みます。同じ項目IDは読み込んだ内容で上書き、新しい項目IDは追加します（同じ名前の項目が今のデータにあるときは、今の項目を使います）。</td></tr>
+        <tr><td>同じ見出し</td><td>見出しIDが同じ見出しがもう読み込まれているときは、置き換えるか確認します。置き換えると、今の中身は読み込んだ内容になります。</td></tr>
+        <tr><td>ID・Status</td><td>スケジュールIDと項目IDは振り直し、親子と先行項目のつながりは保ちます。Statusは名前で照合し、見つからないものは空欄にします。</td></tr>
+        <tr><td>ほかのシート</td><td>設定・非稼働日・ステータスマスタは読みません。先に開いたExcelのものを使います。</td></tr>
+        <tr><td>保存先</td><td>変わりません。最初に開いたExcelに保存します。「元に戻す」で読み込みをまるごと取り消せます。</td></tr>
+      </table></div>
+      ''')
+
+# 追加のロジック
+rep("document.getElementById('newBtn').onclick=()=>newData();",r'''/* ===== 12/5 新仕様 ===== */
+// 見出し
+function headOf(rowId){let r=S.rows.find(x=>x.id===rowId);let g=0;while(r&&r.parent&&g++<50)r=S.rows.find(x=>x.id===r.parent);return r&&r.kind==='見出し'?r:null}
+function isRO(rowId){const h=headOf(rowId);return!!(h&&h.ro)}
+function roBlock(x){if(!x)return false;const b=S.bars.find(v=>v.id===x)||S.pend.find(v=>v.id===x);const rid=b?b.row:x;
+  if(!isRO(rid))return false;const h=headOf(rid);toast(`「${h.name}」は読み取り専用です。変えるときは「ファイル」タブの見出し一覧でチェックを外してください`);return true}
+const heads=()=>kids('').filter(r=>r.kind==='見出し');
+let HIDC=0;const newHid=()=>{let h;do{h=String(Date.now()+(HIDC++))+String(Math.floor(Math.random()*100)).padStart(2,'0')}while(S.rows.some(r=>r.hid===h));return h};
+function fixHeads(fname){let n=0;const seen=new Set();for(const r of S.rows){if(r.kind!=='見出し')continue;
+    if(!r.hid||seen.has(r.hid)){r.hid=newHid();n++}seen.add(r.hid);if(!r.src&&fname){r.src=fname;n++}}return n}
+function dirty(){fixHeads(CUR.name||'');isDirty=true;info()}
+function cascade(id,seen=new Set()){if(seen.has(id))return;seen.add(id);const p=S.bars.find(b=>b.id===id);
+  for(const b of S.bars.filter(x=>x.pred===id&&!isRO(x.row))){const N=days(b);b.s=afterPred(p.e,+b.lag);b.e=endFrom(b.s,Math.max(1,N));cascade(b.id,seen)}}
+function rowOptions(sel,leafOnly){const out=[];const walk=(p,d)=>kids(p).forEach(r=>{const k=hasKids(r.id),ro=isRO(r.id);
+  if(!(leafOnly&&(k||r.kind!=='通常'))&&!ro)out.push(`<option value="${r.id}" ${r.id===sel?'selected':''}>${'　'.repeat(d)}${r.vendor?esc(r.vendor)+' ／ ':''}${esc(r.name)}</option>`);
+  else out.push(`<option disabled ${r.id===sel?'selected':''}>${'　'.repeat(d)}${esc(r.name)}${ro&&r.kind==='見出し'?' 🔒':''}</option>`);walk(r.id,d+1)});walk('',0);return out.join('')}
+const treeIds=h=>new Set([h.id,...desc(h.id).map(x=>x.id)]);
+function outSkip(){const s=new Set();for(const h of heads())if(h.noout)treeIds(h).forEach(x=>s.add(x));return s}
+function renderHeads(){const t=document.getElementById('hdTbl');if(!t)return;const H=heads();const loose=kids('').filter(r=>r.kind!=='見出し');
+  document.getElementById('hdCount').textContent=H.length?`${H.length}件（出力する ${H.filter(h=>!h.noout).length}件）`:'';
+  t.innerHTML=H.length?`<tr><th>出力</th><th>見出し</th><th class="num">スケジュール</th><th class="num">項目</th><th>読込元</th><th>読み取り専用</th><th>見出しID</th></tr>`+
+    H.map(h=>{const ids=treeIds(h);const nb=S.bars.filter(b=>ids.has(b.row)).length+S.pend.filter(b=>ids.has(b.row)).length;
+      return `<tr data-hd="${h.id}" style="${h.noout?'opacity:.55':''}"><td><input type="checkbox" data-hk="out" ${h.noout?'':'checked'} aria-label="${esc(h.name)} を出力する"></td><td><b>${esc(h.name)}</b></td><td class="num">${ids.size-1}</td><td class="num">${nb}</td>
+      <td class="mono" style="font-size:12px">${esc(h.src||'')}</td><td><label style="display:inline-flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" data-hk="ro" ${h.ro?'checked':''}>${h.ro?'🔒':''}</label></td><td class="mono note">${esc(h.hid||'')}</td></tr>`}).join('')+
+    (loose.length?`<tr><td></td><td colspan="6" class="note">見出しの外にあるスケジュール ${loose.length}件は、いつも出力します</td></tr>`:''):
+    `<tr><td class="note">見出しはまだありません。「Excelを開く」か「新規作成」をしてください。</td></tr>`}
+document.getElementById('hdTbl').addEventListener('change',e=>{const tr=e.target.closest('[data-hd]');if(!tr)return;const h=S.rows.find(r=>r.id===tr.dataset.hd);if(!h)return;
+  if(e.target.dataset.hk==='out'){h.noout=e.target.checked?0:1;renderHeads();return}
+  if(e.target.dataset.hk==='ro'){h.ro=e.target.checked?1:0;if(h.ro){const ids=treeIds(h);S.ui.msel.forEach(x=>{if(ids.has(x))S.ui.msel.delete(x)});const sb=S.bars.find(b=>b.id===S.ui.sel);if(sb&&ids.has(sb.row))S.ui.sel=''}
+    dirty();toast(h.ro?`「${h.name}」を読み取り専用にしました`:`「${h.name}」を編集できるようにしました`)}});
+document.getElementById('hdAll').onclick=()=>{heads().forEach(h=>h.noout=0);renderHeads()};
+document.getElementById('hdNone').onclick=()=>{heads().forEach(h=>h.noout=1);renderHeads()};
+async function outOk(){const off=heads().filter(h=>h.noout);if(!off.length)return true;
+  if(off.length===heads().length&&!kids('').some(r=>r.kind!=='見出し')){toast('出力する見出しがありません。「ファイル」タブの見出し一覧で「出力」にチェックを入れてください');return false}
+  return ask(`チェックされている見出しのみ出力します。<br>次の見出し ${off.length}件は出力しないので、<b>保存先のExcelから消えます</b>（この画面には残ります）。
+    <ul style="margin:8px 0;padding-left:20px">${off.map(h=>`<li>${esc(h.name)}${h.src?` <span class="note">（${esc(h.src)}）</span>`:''}</li>`).join('')}</ul>`,'保存する')}
+
+// 認識コード
+const CODE_RE=/^([A-Z]{3})-(\d+)$/;
+function nextNo(code,extra=[]){let m=0;for(const id of[...S.cats.map(c=>c.id),...extra]){const x=CODE_RE.exec(id);if(x&&x[1]===code)m=Math.max(m,+x[2])}return m+1}
+function newCatId(){const code=S.set.code;if(code)return `${code}-${String(nextNo(code)).padStart(2,'0')}`;let n=S.cats.length+1,id;do{id='C'+String(n++).padStart(2,'0')}while(S.cats.some(c=>c.id===id));return id}
+async function askCode(msg){if(await ask(`${esc(msg)}<br>認識コードは、このExcelの項目を見分けるための英大文字3文字です（例: MAN）。「項目マスタ」画面で決めて「適用」を押してください。<br><span class="note">認識コードがないと、ほかのExcelからスケジュールを追加したり、ほかのExcelに読み込まれたりできません。</span>`,'項目マスタ画面へ','あとで')){
+  document.querySelector('[data-scr="cats"]').click();const c=document.getElementById('cCode');c.focus();c.select()}}
+document.getElementById('cCode').addEventListener('input',e=>{const v=e.target.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,3);if(e.target.value!==v)e.target.value=v});
+document.getElementById('cApply').onclick=async()=>{const v=document.getElementById('cCode').value.trim().toUpperCase();
+  if(!/^[A-Z]{3}$/.test(v)){toast('認識コードは英大文字3文字で入れてください（例: MAN）');return}
+  const old=S.set.code||'';
+  const mine=c=>{const x=CODE_RE.exec(c.id);return!x||x[1]===old||x[1]===v};
+  const plan=[];const taken=new Set(S.cats.filter(c=>!mine(c)).map(c=>c.id));
+  for(const c of S.cats.filter(mine)){const x=CODE_RE.exec(c.id);if(x&&x[1]===v)taken.add(c.id)}
+  let n=1;const nx=()=>{let id;do{id=`${v}-${String(n++).padStart(2,'0')}`}while(taken.has(id));taken.add(id);return id};
+  for(const pass of[1,0])for(const c of S.cats.filter(mine)){const x=CODE_RE.exec(c.id);if(x&&x[1]===v)continue;if(!!x!==!!pass)continue;
+    let id=x?`${v}-${x[2]}`:null;if(!id||taken.has(id))id=nx();else taken.add(id);plan.push([c,id])}
+  if(v===old&&!plan.length){toast(`認識コードは ${v} のままです（振り直す項目はありません）`);return}
+  if(old&&old!==v&&!await ask(`認識コードを <b>${old}</b> から <b>${v}</b> に変えます。<br>このExcelをすでにほかのExcelに読み込んでいるときは、次に読み込んだとき別の項目として扱われます。変えますか？`,'変える'))return;
+  pushUndo();const map={};plan.forEach(([c,id])=>{map[c.id]=id;c.id=id});
+  [...S.bars,...S.pend].forEach(b=>{if(map[b.cat])b.cat=map[b.cat]});S.set.code=v;
+  dirty();renderCats();fillFilters();toast(plan.length?`認識コードを ${v} にして、項目ID ${plan.length}件を振り直しました（例: ${plan[0][1]}）`:`認識コードを ${v} にしました`,true)};
+
+// スケジュールの追加（見出しを選んで読み込む）
+function xDesc(rows,id){const out=[];const w=p=>rows.filter(r=>r.parent===p).forEach(k=>{out.push(k);w(k.id)});w(id);return out}
+async function appendData(){
+  if(!CUR.name&&!S.rows.length){toast('先に「Excelを開く」か「新規作成」をしてください');return}
+  if(!S.set.code){await askCode('スケジュールを追加する前に、今のデータの認識コードを決めてください。');return}
+  const pick=await pickExcel();if(!pick)return;const fname=pick.file.name;
+  let R;try{R=readListExcel(await pick.file.arrayBuffer())}catch(err){toast(err.message||String(err));return}
+  const X=R.state;
+  if(!X.set.code){await ask(`<b>${esc(fname)}</b> には認識コードがないので、読み込めません。<br>そのExcelをこのアプリで開いて、「項目マスタ」画面で認識コードを決めて「適用」し、保存してから、もう一度読み込んでください。`,'OK','閉じる');return}
+  const XH=X.rows.filter(r=>!r.parent&&r.kind==='見出し').sort((a,b)=>a.order-b.order);
+  if(!XH.length){toast(`${fname} には見出しがありません`);return}
+  const loose=X.rows.filter(r=>!r.parent&&r.kind!=='見出し');
+  const info1=h=>{const ids=new Set([h.id,...xDesc(X.rows,h.id).map(x=>x.id)]);return{ids,rows:ids.size-1,items:X.bars.filter(b=>ids.has(b.row)).length+X.pend.filter(b=>ids.has(b.row)).length}};
+  const same=h=>h.hid?heads().find(x=>x.hid===h.hid):null;
+  const sel=await new Promise(res=>{
+    mroot.innerHTML=`<div class="mask"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="hsT" style="max-width:720px"><h2 id="hsT">読み込む見出しの選択</h2>
+     <div class="note"><b>${esc(fname)}</b>（認識コード ${esc(X.set.code)}）から読み込む見出しを選んでください。選んだ見出しの中の項・スケジュール・項目をまとめて読み込みます。項目マスタも一緒に読み込みます（同じ項目IDは上書き、新しい項目IDは追加）。</div>
+     <div style="display:flex;gap:6px;margin:10px 0"><button type="button" class="btn" id="hsAll">すべて選ぶ</button><button type="button" class="btn" id="hsNone">すべて外す</button></div>
+     <div class="tbl-wrap" style="max-height:340px;overflow:auto"><table class="t"><tr><th></th><th>見出し</th><th class="num">スケジュール</th><th class="num">項目</th><th>読込元</th><th>今のデータ</th></tr>
+     ${XH.map(h=>{const c=info1(h),s=same(h);return `<tr><td><input type="checkbox" data-xh="${esc(h.id)}" checked aria-label="${esc(h.name)}"></td><td><b>${esc(h.name)}</b></td><td class="num">${c.rows}</td><td class="num">${c.items}</td><td class="mono" style="font-size:12px">${esc(h.src||fname)}</td><td>${s?`<span style="color:var(--today)">読み込み済み（置き換え）</span>`:'<span class="note">新しく追加</span>'}</td></tr>`}).join('')}</table></div>
+     ${loose.length?`<div class="note" style="margin-top:6px">見出しの外にあるスケジュール ${loose.length}件は読み込みません。</div>`:''}
+     <div class="err" id="hsErr" role="alert"></div>
+     <div class="foot"><button type="button" class="btn" id="hsNo">キャンセル</button><button type="button" class="btn primary" id="hsOk">読み込む</button></div></div></div>`;
+    const $=x=>document.getElementById(x);const boxes=[...mroot.querySelectorAll('[data-xh]')];
+    const upd=()=>{const n=boxes.filter(b=>b.checked).length;$('hsOk').disabled=!n;$('hsOk').textContent=n?`読み込む（${n}件）`:'読み込む'};
+    boxes.forEach(b=>b.onchange=upd);$('hsAll').onclick=()=>{boxes.forEach(b=>b.checked=true);upd()};$('hsNone').onclick=()=>{boxes.forEach(b=>b.checked=false);upd()};upd();
+    $('hsNo').onclick=()=>{close();res(null)};$('hsOk').onclick=()=>{const ids=boxes.filter(b=>b.checked).map(b=>b.dataset.xh);close();res(XH.filter(h=>ids.includes(h.id)))};$('hsOk').focus()});
+  if(!sel||!sel.length)return;
+  const rep=sel.filter(same);
+  if(rep.length&&!await ask(`次の見出しは、もう読み込まれています。置き換えますか？<ul style="margin:8px 0;padding-left:20px">${rep.map(h=>`<li>${esc(h.name)}</li>`).join('')}</ul><span class="note">置き換えると、今の中身（スケジュール・項目）は消えて、${esc(fname)} の内容になります。</span>`,'置き換える'))return;
+  // 項目マスタ: 同じIDは上書き、新しいIDは追加（同じ名前があれば今の項目を使う）
+  const catMap={},newCats=[],updCats=[];
+  for(const c of X.cats){const ex=S.cats.find(x=>x.id===c.id);if(ex){updCats.push([ex,c]);catMap[c.id]=ex.id;continue}
+    const nm=S.cats.find(x=>x.name===c.name)||newCats.find(x=>x.name===c.name);if(nm){catMap[c.id]=nm.id;continue}newCats.push({...c});catMap[c.id]=c.id}
+  const stName=Object.fromEntries(X.sts.map(s=>[s.id,s.name]));
+  // 対象の行・項目
+  const keep=new Set();sel.forEach(h=>info1(h).ids.forEach(x=>keep.add(x)));
+  const xrows=X.rows.filter(r=>keep.has(r.id));const xbars=X.bars.filter(b=>keep.has(b.row)),xpend=X.pend.filter(b=>keep.has(b.row));
+  pushUndo();
+  // 置き換える見出しを外す（位置は覚えておく）
+  const pos={};for(const h of rep){const old=same(h);pos[h.id]=old.order;const ids=treeIds(old);
+    const gone=new Set([...S.bars,...S.pend].filter(b=>ids.has(b.row)).map(b=>b.id));
+    S.rows=S.rows.filter(r=>!ids.has(r.id));S.bars=S.bars.filter(b=>!ids.has(b.row));S.pend=S.pend.filter(b=>!ids.has(b.row));
+    [...S.bars,...S.pend].forEach(b=>{if(gone.has(b.pred))b.pred=''});ids.forEach(x=>S.ui.msel.delete(x))}
+  const rowMap={},taken=new Set();for(const r of xrows){const id=newRowId(taken);taken.add(id);rowMap[r.id]=id}
+  let top=Math.max(0,...S.rows.filter(r=>!r.parent).map(r=>r.order));let stMiss=0;
+  const rows=xrows.map(r=>{const nm=stName[r.st];const s=nm?S.sts.find(x=>x.name===nm):null;if(r.st&&!s)stMiss++;
+    const o={...r,id:rowMap[r.id],parent:r.parent?rowMap[r.parent]||'':'',order:r.parent?r.order:(pos[r.id]??(top+=10)),st:s?s.id:''};
+    if(!r.parent){o.src=r.src||fname;o.noout=0;if(!o.hid)o.hid=newHid()}return o});
+  const barMap={};const used=new Set([...S.bars,...S.pend].map(b=>b.id));let n=seq;
+  const nb=()=>{let id;do{id='B'+String(++n).padStart(4,'0')}while(used.has(id));used.add(id);return id};
+  for(const b of[...xbars,...xpend])barMap[b.id]=nb();
+  const fix=b=>({...b,id:barMap[b.id],row:rowMap[b.row],cat:catMap[b.cat]||b.cat,pred:b.pred?barMap[b.pred]||'':''});
+  updCats.forEach(([ex,c])=>Object.assign(ex,{name:c.name,color:c.color,legend:c.legend,on:c.on}));S.cats.push(...newCats);
+  S.rows.push(...rows);S.bars.push(...xbars.map(fix));S.pend.push(...xpend.map(fix));seq=n;
+  kids('').forEach((r,i)=>r.order=(i+1)*10);CUR.extra.push(fname);
+  dirty();fillFilters();document.querySelector('[data-scr="gantt"]').click();
+  toast(`${fname} から見出し ${sel.length}件を読み込みました（${rep.length?`置き換え ${rep.length}件・`:''}スケジュール${rows.length-sel.length}件・項目${xbars.length+xpend.length}個・項目マスタ 上書き${updCats.length}件／追加${newCats.length}件${stMiss?`・Status不明${stMiss}件は空欄`:''}）`,true)}
+
+/* ===== 縦タブの折りたたみ ===== */
+function setNav(c){document.body.classList.toggle('navc',c);const b=document.getElementById('navTg');b.setAttribute('aria-expanded',!c);b.title=c?'タブを広げる':'タブを折りたたむ';b.querySelector('.ic').textContent=c?'»':'«';lsSet('gantt.navc',c?'1':'0')}
+document.getElementById('navTg').onclick=()=>setNav(!document.body.classList.contains('navc'));
+setNav(lsGet('gantt.navc')==='1');
+document.querySelector('.tabs').addEventListener('click',()=>{if(S.ui.scr==='file')renderHeads()});
+document.getElementById('newBtn').onclick=()=>newData();''')

@@ -1,0 +1,11 @@
+
+# ---------- 12/5 追加: ステータスマスタの追加・削除 ----------
+rep('<div class="tbl-wrap"><table class="t" id="stTbl"></table></div>','<div class="tbl-wrap"><table class="t" id="stTbl"></table></div>\n      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button type="button" class="btn" id="stAdd">＋ ステータスを追加</button><span class="note" style="align-self:center">使っているスケジュールがあるステータスは削除できません。</span></div>')
+rep("""document.getElementById('stTbl').innerHTML=`<tr><th>ID</th><th>名称</th><th>色</th></tr>`+S.sts.map(s=>`<tr data-sid="${s.id}"><td class="mono">${s.id}</td><td><input type="text" data-sk="name" value="${esc(s.name)}" aria-label="ステータス名"></td><td><input type="color" data-sk="color" value="${s.color}" aria-label="色"> <span class="dot" style="background:${s.color}"></span></td></tr>`).join('')}""",
+"""const stUsed=id=>S.rows.filter(r=>r.st===id).length;
+  document.getElementById('stTbl').innerHTML=`<tr><th>ID</th><th>名称</th><th>色</th><th class="num">使用数</th><th></th></tr>`+S.sts.map(s=>`<tr data-sid="${s.id}"><td class="mono">${s.id}</td><td><input type="text" id="sn-${s.id}" data-sk="name" value="${esc(s.name)}" aria-label="ステータス名"></td><td><input type="color" data-sk="color" value="${s.color}" aria-label="色"> <span class="dot" style="background:${s.color}"></span></td><td class="num">${stUsed(s.id)}</td><td><button type="button" class="btn" data-dels="${s.id}" ${stUsed(s.id)?'disabled title="使用中のため削除できません"':''}>削除</button></td></tr>`).join('')}""")
+rep("document.getElementById('catAdd').onclick=","""document.getElementById('stAdd').onclick=()=>{let n=1,id;do{id='S'+(n++)}while(S.sts.some(s=>s.id===id));S.sts.push({id,name:'新しいステータス',color:'#8c8c8c'});renderCats();fillFilters();dirty();const el=document.getElementById('sn-'+id);el.focus();el.select()};
+document.getElementById('stTbl').addEventListener('click',e=>{const id=e.target.dataset.dels;if(!id)return;if(S.rows.some(r=>r.st===id)){toast('使っているスケジュールがあるので削除できません');return}
+  const s=S.sts.find(x=>x.id===id);S.sts=S.sts.filter(x=>x.id!==id);if(S.ui.f.st===id)S.ui.f.st='';renderCats();fillFilters();dirty();toast(`ステータス「${s.name}」を削除しました`)});
+document.getElementById('stTbl').addEventListener('change',e=>{if(e.target.dataset.sk==='name')fillFilters()});
+document.getElementById('catAdd').onclick=""")

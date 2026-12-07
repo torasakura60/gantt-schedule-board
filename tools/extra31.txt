@@ -1,0 +1,91 @@
+
+# ---------- 12/6 追加: 項ID と、見出し＋項を選ぶ追加読み込み ----------
+rep("row.ro=str(r['読み取り専用'])&&str(r['読み取り専用'])!=='×'?1:0}","row.ro=str(r['読み取り専用'])&&str(r['読み取り専用'])!=='×'?1:0}if(row.kind==='項')row.kid=str(r['項ID']);")
+rep("'見出しID','読込元','読み取り専用'];","'見出しID','項ID','読込元','読み取り専用'];")
+rep("(headOf(r.id)||{}).hid||'',","(headOf(r.id)||{}).hid||'',(kouOf(r.id)||{}).kid||'',")
+rep("8,24,17,28,10].map(","8,24,17,17,28,10].map(")
+rep("['・読込元・読み取り専用: 見出しの行だけに入る。","['・項ID: 項ごとの15桁の番号。その項の中の行すべてに入る。追加読み込みで「同じ項か」を見分けるのに使うので変えないこと。'],['・読込元・読み取り専用: 見出しの行だけに入る。")
+cut("function fixHeads(fname){","function dirty(){",r"""function kouOf(rowId){let r=S.rows.find(x=>x.id===rowId);let g=0;while(r&&r.kind!=='項'&&r.parent&&g++<50)r=S.rows.find(x=>x.id===r.parent);return r&&r.kind==='項'?r:null}
+function fixHeads(fname){let n=0;const seen=new Set();for(const r of S.rows){
+    if(r.kind==='見出し'){if(!r.hid||seen.has(r.hid)){r.hid=newHid();n++}seen.add(r.hid);if(!r.src&&fname){r.src=fname;n++}}
+    else if(r.kind==='項'){if(!r.kid||seen.has(r.kid)){r.kid=newHid();n++}seen.add(r.kid)}}return n}
+""")
+rep("while(S.rows.some(r=>r.hid===h));return h};","while(S.rows.some(r=>r.hid===h||r.kid===h));return h};")
+cut("async function appendData(){\n  if(!CUR.name","/* ===== 縦タブの折りたたみ ===== */",r"""async function appendData(){
+  if(!CUR.name&&!S.rows.length){toast('先に「Excelを開く」か「新規作成」をしてください');return}
+  if(!S.set.code){await askCode('スケジュールを追加する前に、今のデータの認識コードを決めてください。');return}
+  const pick=await pickExcel();if(!pick)return;const fname=pick.file.name;
+  let R;try{R=readListExcel(await pick.file.arrayBuffer())}catch(err){toast(err.message||String(err));return}
+  const X=R.state;
+  if(!X.set.code){await ask(`<b>${esc(fname)}</b> には認識コードがないので、読み込めません。<br>そのExcelをこのアプリで開いて、「項目マスタ」画面で認識コードを決めて「適用」し、保存してから、もう一度読み込んでください。`,'OK','閉じる');return}
+  const XH=X.rows.filter(r=>!r.parent&&r.kind==='見出し').sort((a,b)=>a.order-b.order);
+  if(!XH.length){toast(`${fname} には見出しがありません`);return}
+  const loose=X.rows.filter(r=>!r.parent&&r.kind!=='見出し');
+  const XK=h=>X.rows.filter(r=>r.parent===h.id&&r.kind==='項').sort((a,b)=>a.order-b.order);
+  const XO=h=>X.rows.filter(r=>r.parent===h.id&&r.kind!=='項').sort((a,b)=>a.order-b.order);
+  const sub=r=>new Set([r.id,...xDesc(X.rows,r.id).map(x=>x.id)]);
+  const cnt=r=>{const ids=sub(r);return{rows:ids.size-1,items:X.bars.filter(b=>ids.has(b.row)).length+X.pend.filter(b=>ids.has(b.row)).length}};
+  const sameH=h=>h.hid?heads().find(x=>x.hid===h.hid):null;
+  const sameK=k=>k.kid?S.rows.find(x=>x.kind==='項'&&x.kid===k.kid):null;
+  const tag=(t,c)=>`<span style="color:${c||'var(--ink2)'}">${t}</span>`;
+  const sel=await new Promise(res=>{
+    const body=XH.map(h=>{const E=sameH(h),lockH=!!(E&&E.ro),c=cnt(h);
+      let html=`<tr style="background:var(--head)"><td><input type="checkbox" data-xh="${esc(h.id)}" ${lockH?'disabled':'checked'} aria-label="${esc(h.name)}"></td><td><b>${esc(h.name)}</b></td><td class="num">${c.rows}</td><td class="num">${c.items}</td><td class="mono" style="font-size:11px;word-break:break-all">${esc(h.src||fname)}</td><td>${lockH?tag('🔒 読み取り専用なので読み込めない','var(--today)'):E?tag('読み込み済み（中に足す）'):tag('新しく追加')}</td></tr>`;
+      for(const k of XK(h)){const EK=sameK(k),lk=lockH||!!(EK&&isRO(EK.id)),c2=cnt(k);
+        html+=`<tr><td style="padding-left:26px"><input type="checkbox" data-xk="${esc(k.id)}" data-of="${esc(h.id)}" ${lk?'disabled':'checked'} aria-label="${esc(k.name)}"></td><td style="padding-left:26px">${esc(k.name)}</td><td class="num">${c2.rows}</td><td class="num">${c2.items}</td><td></td><td>${lk?tag('🔒 読み取り専用','var(--today)'):EK?tag('読み込み済み（置き換え）','var(--today)'):tag('新しく追加')}</td></tr>`}
+      return html}).join('');
+    mroot.innerHTML=`<div class="mask"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="hsT" style="width:min(900px,100%)"><h2 id="hsT">読み込む見出しと項の選択</h2>
+     <div class="note"><b>${esc(fname)}</b>（認識コード ${esc(X.set.code)}）から読み込む見出しと項を選んでください。見出しにチェックすると、その中の項がすべて選ばれます。項だけを選んでも、その上の見出しは一緒に読み込みます（同じ見出しがもうあれば、その中に足します）。項目マスタも一緒に読み込みます（同じ項目IDは上書き、新しい項目IDは追加）。</div>
+     <div style="display:flex;gap:6px;margin:10px 0"><button type="button" class="btn" id="hsAll">すべて選ぶ</button><button type="button" class="btn" id="hsNone">すべて外す</button></div>
+     <div class="tbl-wrap" style="max-height:380px;overflow:auto"><table class="t"><tr><th></th><th>見出し ／ 項</th><th class="num">スケジュール</th><th class="num">項目</th><th>読込元</th><th>今のデータ</th></tr>${body}</table></div>
+     ${loose.length?`<div class="note" style="margin-top:6px">見出しの外にあるスケジュール ${loose.length}件は読み込みません。</div>`:''}
+     <div class="foot"><button type="button" class="btn" id="hsNo">キャンセル</button><button type="button" class="btn primary" id="hsOk">読み込む</button></div></div></div>`;
+    const $=x=>document.getElementById(x);const hb=[...mroot.querySelectorAll('[data-xh]')],kb=[...mroot.querySelectorAll('[data-xk]')];
+    const kOf=id=>kb.filter(b=>b.dataset.of===id&&!b.disabled);
+    const syncH=id=>{const h=hb.find(b=>b.dataset.xh===id);const L=kOf(id);if(h.disabled||!L.length)return;const n=L.filter(b=>b.checked).length;h.checked=n>0;h.indeterminate=n>0&&n<L.length};
+    const picked=()=>XH.map(h=>{const hx=hb.find(b=>b.dataset.xh===h.id);const ks=XK(h).filter(k=>{const b=kb.find(x=>x.dataset.xk===k.id);return b&&!b.disabled&&b.checked});
+      return{h,ks,full:!hx.disabled&&hx.checked&&!hx.indeterminate&&ks.length===XK(h).length}}).filter(x=>x.ks.length||x.full);
+    const upd=()=>{const P=picked();const n=P.reduce((a,x)=>a+x.ks.length,0);$('hsOk').disabled=!P.length;$('hsOk').textContent=P.length?`読み込む（見出し${P.length}件・項${n}件）`:'読み込む'};
+    const setH=(b,v)=>{b.checked=v;b.indeterminate=false;kOf(b.dataset.xh).forEach(k=>k.checked=v)};
+    hb.forEach(b=>b.onchange=()=>{setH(b,b.checked);upd()});kb.forEach(b=>b.onchange=()=>{syncH(b.dataset.of);upd()});hb.forEach(b=>syncH(b.dataset.xh));
+    $('hsAll').onclick=()=>{hb.forEach(b=>{if(!b.disabled)setH(b,true)});upd()};$('hsNone').onclick=()=>{hb.forEach(b=>{if(!b.disabled)setH(b,false)});upd()};upd();
+    $('hsNo').onclick=()=>{close();res(null)};$('hsOk').onclick=()=>{const P=picked();close();res(P)};$('hsOk').focus()});
+  if(!sel||!sel.length)return;
+  const rep=sel.flatMap(x=>x.ks.filter(sameK));
+  if(rep.length&&!await ask(`次の項は、もう読み込まれています。置き換えますか？<ul style="margin:8px 0;padding-left:20px">${rep.map(k=>`<li>${esc(k.name)}</li>`).join('')}</ul><span class="note">置き換えると、今の中身（スケジュール・項目）は消えて、${esc(fname)} の内容になります。場所はそのままです。</span>`,'置き換える'))return;
+  // 項目マスタ: 同じIDは上書き、新しいIDは追加（同じ名前があれば今の項目を使う）
+  const catMap={},newCats=[],updCats=[];
+  for(const c of X.cats){const ex=S.cats.find(x=>x.id===c.id);if(ex){updCats.push([ex,c]);catMap[c.id]=ex.id;continue}
+    const nm=S.cats.find(x=>x.name===c.name)||newCats.find(x=>x.name===c.name);if(nm){catMap[c.id]=nm.id;continue}newCats.push({...c});catMap[c.id]=c.id}
+  const stName=Object.fromEntries(X.sts.map(s=>[s.id,s.name]));let stMiss=0;
+  const stFix=r=>{const nm=stName[r.st];const s=nm?S.sts.find(x=>x.name===nm):null;if(r.st&&!s)stMiss++;return s?s.id:''};
+  pushUndo();
+  const rowMap={},taken=new Set(),add=[],touched=new Set(['']),gone=new Set();let tail=1e6,top=Math.max(0,...S.rows.filter(r=>!r.parent).map(r=>r.order));
+  const nid=()=>{const id=newRowId(taken);taken.add(id);return id};
+  const removeTree=row=>{const ids=new Set([row.id,...desc(row.id).map(x=>x.id)]);[...S.bars,...S.pend].filter(b=>ids.has(b.row)).forEach(b=>gone.add(b.id));
+    S.rows=S.rows.filter(r=>!ids.has(r.id));S.bars=S.bars.filter(b=>!ids.has(b.row));S.pend=S.pend.filter(b=>!ids.has(b.row));ids.forEach(x=>S.ui.msel.delete(x))};
+  const copyTree=(xr,parent,order)=>{const list=[xr,...xDesc(X.rows,xr.id)];list.forEach(r=>rowMap[r.id]=nid());
+    list.forEach(r=>add.push({...r,id:rowMap[r.id],parent:r===xr?parent:rowMap[r.parent],order:r===xr?order:r.order,st:stFix(r)}))};
+  let nK=0,nNewH=0;
+  for(const{h,ks,full}of sel){const E=sameH(h);let hid;
+    if(E){hid=E.id;S.ui.collapsed.delete(hid)}
+    else{hid=nid();rowMap[h.id]=hid;nNewH++;add.push({...h,id:hid,parent:'',order:(top+=10),st:'',src:h.src||fname,noout:(S.set.noout||[]).includes(h.hid)?1:0})}
+    for(const k of ks){nK++;const EK=sameK(k);if(EK){const p=EK.parent,o=EK.order;removeTree(EK);copyTree(k,p,o);touched.add(p)}else{copyTree(k,hid,tail++);touched.add(hid)}}
+    if(full&&!E)XO(h).forEach(r=>copyTree(r,hid,tail++))}
+  [...S.bars,...S.pend].forEach(b=>{if(gone.has(b.pred))b.pred=''});
+  const xbars=X.bars.filter(b=>rowMap[b.row]),xpend=X.pend.filter(b=>rowMap[b.row]);
+  const barMap={};const used=new Set([...S.bars,...S.pend].map(b=>b.id));let n=seq;
+  const nb=()=>{let id;do{id='B'+String(++n).padStart(4,'0')}while(used.has(id));used.add(id);return id};
+  for(const b of[...xbars,...xpend])barMap[b.id]=nb();
+  const fix=b=>({...b,id:barMap[b.id],row:rowMap[b.row],cat:catMap[b.cat]||b.cat,pred:b.pred?barMap[b.pred]||'':''});
+  updCats.forEach(([ex,c])=>Object.assign(ex,{name:c.name,color:c.color,legend:c.legend,on:c.on}));S.cats.push(...newCats);
+  S.rows.push(...add);S.bars.push(...xbars.map(fix));S.pend.push(...xpend.map(fix));seq=n;
+  touched.forEach(p=>kids(p).forEach((r,i)=>r.order=(i+1)*10));CUR.extra.push(fname);
+  dirty();fillFilters();document.querySelector('[data-scr="gantt"]').click();
+  toast(`${fname} から見出し${sel.length}件（新しく${nNewH}件）・項${nK}件を読み込みました（${rep.length?`置き換え${rep.length}件・`:''}スケジュール${add.length-nNewH}件・項目${xbars.length+xpend.length}個・項目マスタ 上書き${updCats.length}件／追加${newCats.length}件${stMiss?`・Status不明${stMiss}件は空欄`:''}）`,true)}
+
+""")
+rep("<tr><td>流れ</td><td>「スケジュールの追加」→ Excelを選ぶ →「読み込む見出しの選択」で見出しにチェック →「読み込む」。選んだ見出しの中の項・スケジュール・項目をまとめて読み込みます。</td></tr>",
+    "<tr><td>流れ</td><td>「スケジュールの追加」→ Excelを選ぶ →「読み込む見出しと項の選択」でチェック →「読み込む」。見出しにチェックすると中の項がすべて選ばれます。項だけ選んでも、その上の見出しは一緒に読み込みます（同じ見出しがもうあれば、その中に足します）。</td></tr>")
+rep("<tr><td>同じ見出し</td><td>見出しIDが同じ見出しがもう読み込まれているときは、置き換えるか確認します。置き換えると、今の中身は読み込んだ内容になります。</td></tr>",
+    "<tr><td>同じ見出し・同じ項</td><td>見出しIDが同じ見出しがもうあるときは、その中に項を足します（見出しの名前・読込元・読み取り専用はそのまま）。項IDが同じ項がもうあるときは、置き換えるか確認し、同じ場所で中身を入れ替えます。読み取り専用の見出しの中には読み込めません。</td></tr>")

@@ -1,0 +1,4 @@
+
+# ---------- 12/6 不具合: 畳んだ表示で、別のスケジュールの項目が同じ段に詰められる ----------
+rep("if(col&&bs.length){const L=lanes(bs);const mh=comp?5:7;rh=Math.max(RH,L.n*(mh+2)+8);track=L.out.map(({b,lane})=>barHTML(b,4+lane*(mh+2),mh,true)).join('')}",
+    "if(col&&bs.length){const mh=comp?5:7;let off=0;track='';for(const x of desc(r.id)){const own=bs.filter(b=>b.row===x.id);if(!own.length)continue;const L=lanes(own);track+=L.out.map(({b,lane})=>barHTML(b,4+(off+lane)*(mh+2),mh,true)).join('');off+=L.n}rh=Math.max(RH,off*(mh+2)+8)}")

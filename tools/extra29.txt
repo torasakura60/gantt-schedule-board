@@ -1,0 +1,13 @@
+
+# ---------- 12/5 追加: 見出しの「出力」チェックをExcelに覚える（設定シート「出力しない見出しID」） ----------
+rep("count:'WORKDAY',shownw:1,code:''},","count:'WORKDAY',shownw:1,code:'',noout:[]},")
+rep("set.code=/^[A-Z]{3}$/.test(c)?c:''}","set.code=/^[A-Z]{3}$/.test(c)?c:''}\n  set.noout=str(kv['出力しない見出しID']).split(/[,、\\s]+/).filter(Boolean);")
+rep("['認識コード',st.code||'','項目IDの頭に付く英大文字3文字（例: MAN-01）'],","['認識コード',st.code||'','項目IDの頭に付く英大文字3文字（例: MAN-01）'],['出力しない見出しID',(st.noout||[]).join(','),'ファイル画面で「出力」を外した見出しの見出しID。この見出しは保存しても書き出さない'],")
+rep("if(fixHeads(pick.file.name))isDirty=true;","if(fixHeads(pick.file.name))isDirty=true;syncNoout();")
+rep("if(e.target.dataset.hk==='out'){h.noout=e.target.checked?0:1;renderHeads();return}","if(e.target.dataset.hk==='out'){h.noout=e.target.checked?0:1;setNoout([h]);dirty();return}")
+rep("document.getElementById('hdAll').onclick=()=>{heads().forEach(h=>h.noout=0);renderHeads()};","document.getElementById('hdAll').onclick=()=>{heads().forEach(h=>h.noout=0);setNoout(heads());dirty()};")
+rep("document.getElementById('hdNone').onclick=()=>{heads().forEach(h=>h.noout=1);renderHeads()};","document.getElementById('hdNone').onclick=()=>{heads().forEach(h=>h.noout=1);setNoout(heads());dirty()};\nfunction syncNoout(){const L=new Set(S.set.noout||[]);heads().forEach(h=>h.noout=L.has(h.hid)?1:0)}\nfunction setNoout(hs){const L=new Set(S.set.noout||[]);hs.forEach(h=>{if(!h.hid)return;h.noout?L.add(h.hid):L.delete(h.hid)});S.set.noout=[...L]}")
+rep("if(!r.parent){o.src=r.src||fname;o.noout=0;if(!o.hid)o.hid=newHid()}","if(!r.parent){o.src=r.src||fname;if(!o.hid)o.hid=newHid();o.noout=(S.set.noout||[]).includes(o.hid)?1:0}")
+rep("「出力」のチェックを外した見出しは、保存するときExcelに書き出しません（画面には残ります）。","「出力」のチェックを外した見出しは、保存するときExcelに書き出しません（画面には残ります）。外したことはExcelに覚えるので、次に開いたときや、同じ見出しを読み込み直したときも外れたままです。")
+# 不具合: 置き換えと新規を同時に読み込むと、新しい見出しが途中に入る
+rep("let top=Math.max(0,...S.rows.filter(r=>!r.parent).map(r=>r.order));let stMiss=0;","let top=Math.max(0,...S.rows.filter(r=>!r.parent).map(r=>r.order),...Object.values(pos));let stMiss=0;")

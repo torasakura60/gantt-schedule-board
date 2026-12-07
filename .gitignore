@@ -1,0 +1,10 @@
+# 顧客データは入れない
+*.xlsx
+*.xlsm
+*.xls
+~$*
+.DS_Store
+Thumbs.db
+
+# 架空のサンプルだけは入れる
+!samples/*.xlsx

@@ -1,0 +1,44 @@
+
+# ---------- 12/6 追加: ファイル画面で項ごとに「出力」を選ぶ（項を選ぶと上の見出しも選ばれる） ----------
+cut("function outSkip(){","// 認識コード",r"""function outSkip(){const s=new Set();for(const h of heads()){if(h.noout){treeIds(h).forEach(x=>s.add(x));continue}
+    for(const k of kidsK(h))if(k.noout)treeIds(k).forEach(x=>s.add(x))}return s}
+const kidsK=h=>kids(h.id).filter(r=>r.kind==='項');
+function renderHeads(){const t=document.getElementById('hdTbl');if(!t)return;const H=heads();const loose=kids('').filter(r=>r.kind!=='見出し');
+  const nK=H.reduce((a,h)=>a+kidsK(h).length,0),onK=H.reduce((a,h)=>a+(h.noout?0:kidsK(h).filter(k=>!k.noout).length),0);
+  document.getElementById('hdCount').textContent=H.length?`見出し${H.length}件・項${nK}件（出力する 見出し${H.filter(h=>!h.noout).length}件・項${onK}件）`:'';
+  const cnt=r=>{const ids=treeIds(r);return[ids.size-1,S.bars.filter(b=>ids.has(b.row)).length+S.pend.filter(b=>ids.has(b.row)).length]};
+  t.innerHTML=H.length?`<tr><th>出力</th><th>見出し ／ 項</th><th class="num">スケジュール</th><th class="num">項目</th><th>読込元</th><th>読み取り専用</th><th>ID</th></tr>`+
+    H.map(h=>{const[nr,nb]=cnt(h);const ks=kidsK(h);
+      return `<tr data-hd="${h.id}" style="background:var(--head);${h.noout?'opacity:.55':''}"><td><input type="checkbox" data-hk="out" ${h.noout?'':'checked'} aria-label="${esc(h.name)} を出力する"></td><td><b>${esc(h.name)}</b></td><td class="num">${nr}</td><td class="num">${nb}</td>
+      <td class="mono" style="font-size:12px">${esc(h.src||'')}</td><td><label style="display:inline-flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" data-hk="ro" ${h.ro?'checked':''}>${h.ro?'🔒':''}</label></td><td class="mono note">${esc(h.hid||'')}</td></tr>`+
+      ks.map(k=>{const[a,b]=cnt(k);const off=h.noout||k.noout;return `<tr data-hk-row="${k.id}" data-of="${h.id}" style="${off?'opacity:.55':''}"><td style="padding-left:26px"><input type="checkbox" data-kk="out" ${off?'':'checked'} aria-label="${esc(k.name)} を出力する"></td><td style="padding-left:26px">${esc(k.name)}</td><td class="num">${a}</td><td class="num">${b}</td><td></td><td></td><td class="mono note">${esc(k.kid||'')}</td></tr>`}).join('')}).join('')+
+    (loose.length?`<tr><td></td><td colspan="6" class="note">見出しの外にあるスケジュール ${loose.length}件は、いつも出力します</td></tr>`:''):
+    `<tr><td class="note">見出しはまだありません。「Excelを開く」か「新規作成」をしてください。</td></tr>`;
+  for(const h of H){const ks=kidsK(h);const on=ks.filter(k=>!k.noout).length;const cb=t.querySelector(`[data-hd="${h.id}"] [data-hk=out]`);if(cb&&!h.noout&&ks.length&&on<ks.length)cb.indeterminate=true}}
+document.getElementById('hdTbl').addEventListener('change',e=>{
+  const kr=e.target.closest('[data-hk-row]');
+  if(kr){const k=S.rows.find(r=>r.id===kr.dataset.hkRow),h=S.rows.find(r=>r.id===kr.dataset.of);if(!k||!h)return;
+    if(e.target.checked){k.noout=0;if(h.noout){h.noout=0;kidsK(h).forEach(x=>{if(x!==k)x.noout=1})}}else{k.noout=1;if(kidsK(h).every(x=>x.noout))h.noout=1}
+    setNoout();dirty();return}
+  const tr=e.target.closest('[data-hd]');if(!tr)return;const h=S.rows.find(r=>r.id===tr.dataset.hd);if(!h)return;
+  if(e.target.dataset.hk==='out'){const v=e.target.checked?0:1;h.noout=v;kidsK(h).forEach(k=>k.noout=v);setNoout();dirty();return}
+  if(e.target.dataset.hk==='ro'){h.ro=e.target.checked?1:0;if(h.ro){const ids=treeIds(h);S.ui.msel.forEach(x=>{if(ids.has(x))S.ui.msel.delete(x)});const sb=S.bars.find(b=>b.id===S.ui.sel);if(sb&&ids.has(sb.row))S.ui.sel=''}
+    dirty();toast(h.ro?`「${h.name}」を読み取り専用にしました`:`「${h.name}」を編集できるようにしました`)}});
+document.getElementById('hdAll').onclick=()=>{heads().forEach(h=>{h.noout=0;kidsK(h).forEach(k=>k.noout=0)});setNoout();dirty()};
+document.getElementById('hdNone').onclick=()=>{heads().forEach(h=>{h.noout=1;kidsK(h).forEach(k=>k.noout=1)});setNoout();dirty()};
+function syncNoout(){const L=new Set(S.set.noout||[]);for(const h of heads()){const ks=kidsK(h);ks.forEach(k=>k.noout=L.has(k.kid)?1:0);h.noout=ks.length?(ks.every(k=>k.noout)?1:0):(L.has(h.hid)?1:0);if(h.noout)ks.forEach(k=>k.noout=1)}}
+function setNoout(){const mine=new Set();const L=new Set(S.set.noout||[]);for(const h of heads()){mine.add(h.hid);kidsK(h).forEach(k=>mine.add(k.kid))}
+  mine.forEach(x=>L.delete(x));for(const h of heads()){if(h.noout&&h.hid)L.add(h.hid);kidsK(h).forEach(k=>{if((h.noout||k.noout)&&k.kid)L.add(k.kid)})}S.set.noout=[...L].filter(Boolean)}
+async function outOk(){const offH=heads().filter(h=>h.noout),offK=heads().filter(h=>!h.noout).flatMap(h=>kidsK(h).filter(k=>k.noout).map(k=>[h,k]));
+  if(!offH.length&&!offK.length)return true;
+  if(offH.length===heads().length&&!kids('').some(r=>r.kind!=='見出し')){toast('出力する見出しがありません。「ファイル」タブの見出し一覧で「出力」にチェックを入れてください');return false}
+  return ask(`チェックされている見出し・項のみ出力します。<br>次の見出し・項は出力しないので、<b>保存先のExcelから消えます</b>（この画面には残ります）。
+    <ul style="margin:8px 0;padding-left:20px">${offH.map(h=>`<li>見出し「${esc(h.name)}」（中の項もすべて）${h.src?` <span class="note">${esc(h.src)}</span>`:''}</li>`).join('')}${offK.map(([h,k])=>`<li>項「${esc(k.name)}」 <span class="note">（見出し「${esc(h.name)}」の中）</span></li>`).join('')}</ul>`,'保存する')}
+
+""")
+rep("set.noout=str(kv['出力しない見出しID'])","set.noout=str(kv['出力しない見出し・項ID']||kv['出力しない見出しID'])")
+rep("['出力しない見出しID',(st.noout||[]).join(','),'ファイル画面で「出力」を外した見出しの見出しID。この見出しは保存しても書き出さない'],",
+    "['出力しない見出し・項ID',(st.noout||[]).join(','),'ファイル画面で「出力」を外した見出しの見出しIDと項の項ID。これらは保存しても書き出さない'],")
+rep("touched.forEach(p=>kids(p).forEach((r,i)=>r.order=(i+1)*10));CUR.extra.push(fname);","touched.forEach(p=>kids(p).forEach((r,i)=>r.order=(i+1)*10));CUR.extra.push(fname);fixHeads(CUR.name||'');syncNoout();")
+rep("「出力」のチェックを外した見出しは、保存するときExcelに書き出しません（画面には残ります）。","「出力」は見出しごと・項ごとに選べます。項にチェックすると上の見出しもチェックされ、見出しのチェックを外すと中の項もすべて外れます。チェックを外した見出し・項は、保存するときExcelに書き出しません（画面には残ります）。")
+rep("<h2>読み込んでいる見出し <span","<h2>読み込んでいる見出しと項 <span")

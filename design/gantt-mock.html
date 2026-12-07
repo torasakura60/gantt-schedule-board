@@ -1,0 +1,850 @@
+<title>SAMPLE スケジュールボード</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: 上部アプリバー＋画面タブ / ツールバー / 左固定列＋右スクロールのガント本体。管理系は同じ枠内の別タブ */
+:root{
+  --bg:#f4f5f7; --panel:#ffffff; --ink:#18212f; --ink2:#5a6475; --line:#dde1e8; --line2:#c9ced8;
+  --navy:#10233f; --navy-ink:#ffffff; --accent:#1f6feb; --accent-soft:#e6efff;
+  --head:#eef1f5; --year-a:#eef3fa; --year-b:#f6f3ea; --group:#e9edf3; --sub:#f3f5f8;
+  --today:#e5484d; --band:rgba(31,111,235,.07); --band-line:#1f6feb;
+  --hover:#f7f9fc; --shadow:0 8px 28px rgba(16,35,63,.18);
+  --f-body:"BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f141b; --panel:#161c25; --ink:#e6eaf0; --ink2:#9aa5b5; --line:#262e3a; --line2:#323c4b;
+  --navy:#0a1628; --navy-ink:#e6eaf0; --accent:#5b9bff; --accent-soft:#1a2a44;
+  --head:#1b222d; --year-a:#18202c; --year-b:#1f1d18; --group:#1d2532; --sub:#19202a;
+  --today:#ff6b70; --band:rgba(91,155,255,.10); --band-line:#5b9bff; --hover:#1a212c; --shadow:0 8px 28px rgba(0,0,0,.5);
+  color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0f141b; --panel:#161c25; --ink:#e6eaf0; --ink2:#9aa5b5; --line:#262e3a; --line2:#323c4b;
+  --navy:#0a1628; --navy-ink:#e6eaf0; --accent:#5b9bff; --accent-soft:#1a2a44;
+  --head:#1b222d; --year-a:#18202c; --year-b:#1f1d18; --group:#1d2532; --sub:#19202a;
+  --today:#ff6b70; --band:rgba(91,155,255,.10); --band-line:#5b9bff; --hover:#1a212c; --shadow:0 8px 28px rgba(0,0,0,.5);
+  color-scheme:dark }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:13px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 24px}
+button,input,select{font:inherit;color:inherit}
+.app{display:flex;flex-direction:column;gap:10px;min-width:0}
+.bar{background:var(--navy);color:var(--navy-ink);border-radius:8px;padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.bar h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.02em}
+.bar .sub{font-size:12px;opacity:.75}
+.bar .file{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.bar .file button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:var(--navy-ink);border-radius:6px;padding:5px 10px;cursor:pointer}
+.bar .file button:hover{background:rgba(255,255,255,.2)}
+.bar .file .primary{background:var(--accent);border-color:var(--accent)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line2);overflow-x:auto}
+.tabs button{border:0;background:none;padding:8px 14px;cursor:pointer;color:var(--ink2);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:700}
+.tabs .sc{font-family:var(--f-mono);font-size:11px;color:var(--ink2);margin-right:6px}
+.tool{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.tool label{display:flex;align-items:center;gap:6px;color:var(--ink2);font-size:12px}
+.tool select,.tool input[type=text],.tool input[type=date],.tool input[type=number]{background:var(--bg);border:1px solid var(--line2);border-radius:6px;padding:4px 6px;color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:4px 9px;cursor:pointer;border-right:1px solid var(--line2)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-size:11.5px;white-space:nowrap}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+.spacer{flex:1}
+.btn{border:1px solid var(--line2);background:var(--panel);border-radius:6px;padding:5px 10px;cursor:pointer}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.danger{color:var(--today);border-color:var(--today)}
+.btn:focus-visible,.tabs button:focus-visible,.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.note{font-size:12px;color:var(--ink2)}
+.sw{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.sw input{width:15px;height:15px;accent-color:var(--accent);margin:0}
+.vsep{width:1px;align-self:stretch;background:var(--line2);margin:0 4px}
+body.ro .c-add button{display:none}
+body.ro .b,body.ro .c-name{cursor:default}
+body.ro .b .rz{display:none}
+.robadge{display:none;background:#f2b705;color:#1a1a1a;border-radius:4px;padding:1px 7px;font-size:11.5px;font-weight:700}
+body.ro .robadge{display:inline-block}
+
+/* gantt */
+.gwrap{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:calc(100vh - 230px);min-height:360px;position:relative}
+.gin{position:relative;width:max-content}
+.ghead{position:sticky;top:0;z-index:6;display:flex;background:var(--head)}
+.lhead{position:sticky;left:0;z-index:7;display:flex;align-items:stretch;background:var(--navy);color:var(--navy-ink);font-weight:700;border-right:2px solid var(--line2)}
+.lhead div{display:flex;align-items:center;justify-content:center;border-right:1px solid rgba(255,255,255,.15);font-size:13px}
+.tiers{display:flex;flex-direction:column}
+.tier{display:flex;height:22px;border-bottom:1px solid var(--line)}
+.tier div{flex:none;display:flex;align-items:center;justify-content:center;font-size:11.5px;border-right:1px solid var(--line);font-variant-numeric:tabular-nums;overflow:hidden;white-space:nowrap}
+.tier.y div{font-weight:700}
+.row{display:flex;border-bottom:1px solid var(--line);position:relative}
+.row:hover .lc{background:var(--hover)}
+.row.k-h .lc,.row.k-h .tr{background:var(--group)}
+.row.k-k .lc,.row.k-k .tr{background:var(--sub)}
+.row.k-h .c-name{font-size:16.5px;letter-spacing:.02em}
+.row.k-k .c-name{font-size:14.5px}
+.lc{position:sticky;left:0;z-index:4;display:flex;align-items:stretch;background:var(--panel);border-right:2px solid var(--line2)}
+.lc>div{display:flex;align-items:center;border-right:1px solid var(--line);min-width:0}
+.c-name{padding:0 6px;gap:4px;cursor:grab;touch-action:none}
+.c-name .tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c-name.cont{border-top:0}
+.row.cont{border-top:0}
+.tg{width:18px;height:18px;border:0;background:none;cursor:pointer;color:var(--ink2);flex:none;padding:0;font-size:11px}
+.c-ven{padding:0 8px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-st{justify-content:center}
+.c-add{justify-content:center}
+.hrow{cursor:pointer;gap:4px}.hrow:hover{background:rgba(255,255,255,.12)}.hplus{font-size:12px;opacity:.7}
+.gwrap [data-track]{cursor:grab}.gwrap.panning,.gwrap.panning *{cursor:grabbing!important;user-select:none}
+.hadd{color:var(--navy-ink);font-size:15px;font-weight:700;opacity:.85;cursor:default}
+.c-add button{opacity:0;border:1px solid var(--line2);background:var(--panel);border-radius:4px;width:22px;height:20px;cursor:pointer;color:var(--accent);line-height:1}
+.row:hover .c-add button,.c-add button:focus-visible{opacity:1}
+.tr{position:relative;flex:none}
+.b{position:absolute;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px;cursor:grab;user-select:none;touch-action:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.b:hover{filter:brightness(1.08);z-index:2}
+.b.drag{cursor:grabbing;opacity:.85;z-index:3}
+.b .rz{position:absolute;right:0;top:0;bottom:0;width:7px;cursor:ew-resize}
+.b .rz.l{left:0;right:auto}
+.b.drag{pointer-events:none}
+.b.sel{outline:2px solid var(--ink);outline-offset:1px;z-index:2}
+.row.ins-b::before,.row.ins-a::after,.row.ins-x::before{content:'';position:absolute;left:0;right:0;height:3px;background:var(--accent);z-index:6;pointer-events:none}
+.row.ins-b::before{top:-2px}.row.ins-a::after{bottom:-2px}.row.ins-x::before{top:-2px;background:var(--today)}
+.row.ins-i .lc{outline:2px solid var(--accent);outline-offset:-2px}
+.row.rsrc .lc{opacity:.45}
+.gwrap.rmoving,.gwrap.rmoving *{cursor:grabbing!important;user-select:none}
+.row.drop .tr{box-shadow:inset 0 0 0 2px var(--accent)}
+.row.nodrop .tr{box-shadow:inset 0 0 0 2px var(--today)}
+.nw{position:absolute;top:0;bottom:0;background:rgba(120,130,145,.16)}
+.hol{color:var(--today)}
+.ctx{position:fixed;z-index:55;background:var(--panel);border:1px solid var(--line2);border-radius:8px;box-shadow:var(--shadow);padding:4px;min-width:170px;display:flex;flex-direction:column}
+.ctx button{border:0;background:none;text-align:left;padding:7px 10px;border-radius:5px;cursor:pointer;display:flex;justify-content:space-between;gap:12px}
+.ctx button:hover:not(:disabled){background:var(--hover)}
+.ctx button:disabled{color:var(--ink2);opacity:.6;cursor:default}
+.ctx .k{color:var(--ink2);font-family:var(--f-mono);font-size:11px}
+.ctx .del{color:var(--today)}
+.ctx hr{border:0;border-top:1px solid var(--line);margin:3px 0}
+.toast button{margin-left:12px;background:none;border:1px solid rgba(255,255,255,.5);color:inherit;border-radius:4px;padding:2px 8px;cursor:pointer}
+.wdays{display:flex;gap:6px;flex-wrap:wrap}
+.wdays label{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line2);border-radius:6px;padding:4px 8px;cursor:pointer}
+.warnbox{font-size:12px;color:#b26a00;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.b.mini{font-size:0;padding:0;cursor:pointer;border-radius:2px}
+.kline{position:absolute;left:0;height:2px;background:#9aa3ad;pointer-events:none}
+.sum{position:absolute;height:6px;border-radius:2px;background:var(--ink);opacity:.75}
+.sum:before,.sum:after{content:"";position:absolute;bottom:-4px;border:4px solid transparent;border-top-color:var(--ink)}
+.sum:before{left:-4px}.sum:after{right:-4px}
+.b.ms{background:transparent!important;box-shadow:none;overflow:visible;padding:0;justify-content:flex-start;gap:5px;color:var(--ink)!important;font-weight:600;width:auto!important}
+.b.ms .dia{flex:none;width:12px;height:12px;transform:rotate(45deg);border:1px solid rgba(0,0,0,.35);margin-left:2px}
+.b.ms.sel{outline-offset:2px}
+.b.mini.ms .dia{width:7px;height:7px;margin-left:0}
+.pt{position:absolute;width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-top:12px solid #18a0e0;transform:translateX(-8px)}
+.ov{position:absolute;top:0;bottom:0;pointer-events:none;z-index:1}
+.band{position:absolute;top:0;bottom:0;background:var(--band);border-left:2px dotted var(--band-line);border-right:2px dotted var(--band-line)}
+.band span{position:absolute;top:50%;left:0;right:0;text-align:center;font-weight:700;color:var(--band-line);font-size:14px;transform:translateY(-50%)}
+.vl{position:absolute;top:0;bottom:0;border-left:2px dashed}
+.vl span{position:absolute;bottom:6px;left:4px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.today{position:absolute;top:0;bottom:0;border-left:2px solid var(--today)}
+.today span{position:absolute;top:2px;left:3px;white-space:nowrap;font-size:10.5px;color:var(--today);font-weight:700}
+.tip{position:fixed;z-index:50;background:var(--panel);border:1px solid var(--line2);border-radius:6px;box-shadow:var(--shadow);padding:8px 10px;font-size:12px;pointer-events:none;max-width:280px}
+.tip b{display:block;margin-bottom:2px}
+.warn{color:#c77700;font-size:11px;margin-left:2px}
+
+/* screens */
+.screen{display:flex;flex-direction:column;gap:10px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.card h2{font-size:15px;margin:0 0 4px}
+.card h3{font-size:13.5px;margin:18px 0 8px}
+.tbl-wrap{overflow-x:auto}
+table.t{border-collapse:collapse;width:100%;min-width:640px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+table.t th{font-size:12px;color:var(--ink2);font-weight:700;background:var(--head)}
+table.t td.num{font-variant-numeric:tabular-nums;text-align:right}
+table.t input[type=text]{width:100%;min-width:120px;background:var(--bg);border:1px solid var(--line2);border-radius:5px;padding:4px 6px}
+input[type=color]{width:38px;height:26px;border:1px solid var(--line2);border-radius:5px;padding:0;background:none;cursor:pointer}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px 20px}
+.fld{display:flex;flex-direction:column;gap:5px;min-width:0}
+.fld>span{font-size:12px;color:var(--ink2);font-weight:700}
+.fld input,.fld select,.fld textarea{background:var(--bg);border:1px solid var(--line2);border-radius:6px;padding:6px 8px;width:100%}
+.fld small{color:var(--ink2);font-size:11.5px}
+.req:after{content:" *";color:var(--today)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.step{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--bg)}
+.step .n{font-family:var(--f-mono);font-size:11px;color:var(--accent);font-weight:500}
+.mono{font-family:var(--f-mono);font-size:12px}
+
+/* modal */
+.mask{position:fixed;inset:0;background:rgba(10,20,35,.42);z-index:40;display:flex;align-items:flex-start;justify-content:center;padding:6vh 16px 16px;overflow:auto}
+.modal{background:var(--panel);border-radius:10px;box-shadow:var(--shadow);width:min(560px,100%);padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.modal h2{font-size:15px;margin:0;display:flex;align-items:center;gap:8px}
+.modal .sc{font-family:var(--f-mono);font-size:11px;color:var(--ink2);font-weight:400}
+.modal .foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.modal .foot .left{margin-right:auto}
+.err{color:var(--today);font-size:12px;min-height:1em}
+.catpick{display:flex;flex-wrap:wrap;gap:6px}
+.catpick button{border:2px solid transparent;border-radius:5px;padding:3px 9px;cursor:pointer;font-size:12px}
+.catpick button.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--panel) inset}
+.toast{display:flex;align-items:center;position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--navy);color:var(--navy-ink);padding:8px 14px;border-radius:6px;z-index:60;font-size:12.5px}
+@media (prefers-reduced-motion:no-preference){.b{transition:filter .12s}}
+</style>
+
+<div class="app">
+  <header class="bar">
+    <div><h1 id="pname">サンプル商事</h1><div class="sub" id="psub">基幹システム刷新 業務移行計画</div></div>
+    <span class="robadge">読み取り専用</span><div class="sub mono" id="fileinfo">共有フォルダー / SAMPLEスケジュールデータ.xlsx ・ 版 12 ・ 未保存の変更なし</div>
+    <div class="file">
+      <button type="button" id="openBtn">開く</button>
+      <button type="button" id="undoBtn">元に戻す</button>
+      <button type="button" class="primary" id="saveBtn">保存</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="画面">
+    <button type="button" role="tab" data-scr="gantt" aria-selected="false"><span class="sc">SC-01</span>ガントチャート</button>
+    <button type="button" role="tab" data-scr="cats" aria-selected="false"><span class="sc">SC-04</span>項目マスタ</button>
+    <button type="button" role="tab" data-scr="settings" aria-selected="false"><span class="sc">SC-05</span>プロジェクト設定</button>
+    <button type="button" role="tab" data-scr="file" aria-selected="true"><span class="sc">SC-06</span>起動・ファイル</button>
+  </nav>
+
+  <!-- SC-01 -->
+  <section class="screen" id="scr-gantt" hidden>
+    <div class="tool">
+      <label>スケール
+        <span class="seg" id="scaleSeg">
+          <button type="button" data-s="1">日</button><button type="button" data-s="7">週</button><button type="button" data-s="14">2週</button><button type="button" data-s="30">月</button>
+        </span>
+      </label>
+      <label>表示開始 <input type="date" id="tStart"></label>
+      <label>階層
+        <span class="seg" id="lvSeg"><button type="button" data-lv="1" title="見出しだけを表示">Lv1 見出し</button><button type="button" data-lv="2" title="見出しと項まで表示">Lv2 項</button><button type="button" data-lv="9">すべて</button></span>
+      </label>
+      <label>担当 <select id="fVen"><option value="">すべて</option></select></label>
+      <label>ステータス <select id="fSt"><option value="">すべて</option></select></label>
+      <label>項目 <select id="fCat"><option value="">すべて</option></select></label>
+      <label><input type="text" id="fKw" placeholder="対象名で検索" size="12" aria-label="キーワード"></label>
+      <label><input type="checkbox" id="fCompact"> コンパクト</label>
+    </div>
+    <div class="tool" style="padding-block:6px">
+      <label class="sw" title="ONのあいだはスケジュールや項目の追加・変更・削除ができません"><input type="checkbox" id="roChk"> 読み取り専用</label><span class="vsep"></span><span class="note">モード</span><span class="seg" id="themeSeg" role="group" aria-label="表示モード"><button type="button" data-th="light">ライト</button><button type="button" data-th="dark">ダーク</button></span><span class="vsep"></span><span class="note">項目</span><span class="legend" id="catLegend"></span>
+    </div>
+    <div class="gwrap" id="gwrap"><div class="gin" id="gin"></div></div>
+    <div class="note">操作: 項目を左右にドラッグで日付移動、上下にドラッグで別のスケジュールへ移動、左端・右端のドラッグで期間変更。クリックで選択、ダブルクリックで項目の編集（SC-02）、右クリックでメニュー（編集・複製・先行項目を外す・削除）、選択してDeleteキーで削除。「読み取り専用」にチェックを入れると、追加・変更・削除・並べ替えができなくなります（表示の開閉や絞り込みはできます）。「モード」でライト／ダークを切り替えます。ドラッグ中はEscで取消。空白をクリックしても何も起きず、左右にドラッグすると表示が左右に動きます。左端の＋で「スケジュールを追加（SC-03）」か「このスケジュールに項目を追加（SC-02）」を選びます。対象名を上下にドラッグでスケジュールの並べ替え（配下のスケジュールも一緒に移動）、ダブルクリックでスケジュールの編集（SC-03）、右クリックで配下を「すべて展開する／すべて折りたたむ」。スケジュールを削除すると中の項目もすべて消えます。▸ で開閉、閉じたスケジュールには子の項目が重ねて表示されます。</div>
+  </section>
+
+  <!-- SC-04 -->
+  <section class="screen" id="scr-cats" hidden>
+    <div class="card">
+      <h2>項目マスタ</h2>
+      <div class="note">スケジュールに項目を追加するときに選ぶ一覧です。名称と色を登録すると、ガントの項目と凡例にすぐ反映されます。使用中の項目は削除できないので「有効」を外してください。</div>
+      <div class="tbl-wrap" style="margin-top:12px"><table class="t" id="catTbl"></table></div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button type="button" class="btn" id="catAdd">＋ 項目を追加</button></div>
+      <h3>ステータスマスタ</h3>
+      <div class="tbl-wrap"><table class="t" id="stTbl"></table></div>
+    </div>
+  </section>
+
+  <!-- SC-05 -->
+  <section class="screen" id="scr-settings" hidden>
+    <div class="card">
+      <h2>プロジェクト設定</h2>
+      <div class="note">現行Excelの I1（開始日）・I3（スケール）・I2（表示開始）に当たる設定です。変更するとガントがすぐ描き直されます。</div>
+      <div class="form" style="margin-top:14px">
+        <label class="fld"><span>プロジェクト名</span><input type="text" id="sName"></label>
+        <label class="fld"><span>サブタイトル</span><input type="text" id="sSub"></label>
+        <label class="fld"><span class="req">プロジェクト開始日</span><input type="date" id="sPStart"><small>日付軸の基準日（現行 I1）</small></label>
+        <label class="fld"><span class="req">スケール（1列の日数）</span><input type="number" id="sScale" min="1" max="31"><small>1=日、7=週、28以上は月表示モード（1列＝1か月）</small></label>
+        <label class="fld"><span class="req">表示開始（開始日から何日後）</span><input type="number" id="sOffset" min="0"><small>日数か右の日付のどちらかを入れる</small></label>
+        <label class="fld"><span class="req">表示開始（日付で指定）</span><input type="date" id="sOffsetDate"><small id="sOffsetHint"></small></label>
+        <label class="fld"><span>週の始まり</span><select id="sWeek"><option value="1">月曜</option><option value="0">日曜</option></select><small>スケールが7の倍数のとき左端をこの曜日にそろえる</small></label>
+        <label class="fld"><span>今日線</span><select id="sToday"><option value="1">表示する</option><option value="0">表示しない</option></select></label>
+      </div>
+      <h3>非稼働日</h3>
+      <div class="note">休みの曜日と、祝日・会社休日・振替出勤日を登録します。日スケールでは非稼働日の列が灰色になり、日数は稼働日で数えます。</div>
+      <div class="form" style="margin-top:12px">
+        <div class="fld"><span>休みの曜日</span><div class="wdays" id="nwDays"></div></div>
+        <label class="fld"><span>日数の数え方</span><select id="sCount"><option value="WORKDAY">稼働日で数える（開始日・終了日を含む）</option><option value="CALENDAR">暦日で数える（開始日・終了日を含む）</option></select></label>
+        <label class="fld"><span>非稼働日を塗る</span><select id="sShowNw"><option value="1">塗る（日スケールのとき）</option><option value="0">塗らない</option></select></label>
+      </div>
+      <h3 style="margin-top:16px">休日・出勤日の一覧（祝日マスタ）</h3><div class="note" style="margin-bottom:8px">祝日・会社休日・出勤日は、開いているExcelの「非稼働日」シートにマスタとして持ちます。ここで追加・削除するか、Excelの「非稼働日」シートを直接編集してください（別ファイルからの取込はしません）。</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px">
+        <label class="fld" style="width:auto"><span>日付</span><input type="date" id="hD"></label>
+        <label class="fld" style="width:auto"><span>区分</span><select id="hT"><option>休日</option><option>出勤日</option></select></label>
+        <label class="fld" style="width:auto;flex:1;min-width:160px"><span>名称</span><input type="text" id="hN" placeholder="例: 創立記念日"></label>
+        <button type="button" class="btn" id="hAdd">追加</button>
+        
+      </div>
+      <div class="err" id="hErr" role="alert"></div>
+      <div class="tbl-wrap"><table class="t" id="holTbl"></table></div>
+    </div>
+  </section>
+
+  <!-- SC-06 -->
+  <section class="screen" id="scr-file">
+    <div class="card">
+      <h2>参照するExcelを選んでください</h2>
+      <div class="note">フォルダーにあるデータ用Excelを選ぶと、ガントチャートを表示します。このモックでは、アプリから出力した一覧表形式のExcel（「一覧」シートがあるもの）を実際に読み込めます。開いたExcelは最近使ったものから5件まで、このPCのブラウザに記録されます（中身は記録しません）。</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button type="button" class="btn primary" id="pickBtn">Excelを選ぶ</button>
+        <button type="button" class="btn" data-toast="空のデータ用Excel（8シート）を作り、保存先を選ぶダイアログを表示します（モック）">新規作成</button>
+        <button type="button" class="btn" data-toast="名前を付けて保存ダイアログを表示します（モック）">名前を付けて保存</button>
+      </div>
+      <h3>最近使ったExcel <span class="note" id="mruCount"></span></h3>
+      <div class="tbl-wrap"><table class="t" id="mruTbl"></table></div>
+      <div class="note" style="margin-top:6px">ブラウザを再起動したあとは、開くときに「このファイルへのアクセスを許可しますか」と確認が出ます。</div>
+      <h3>現行ガントExcelからの移行取込</h3>
+      <div class="steps">
+        <div class="step"><div class="n">STEP 1</div><b>現行Excelを選ぶ</b><div class="note">シート「スケジュール_…」を自動で探します。I1・I2・I3から設定を読み取ります。</div></div>
+        <div class="step"><div class="n">STEP 2</div><b>変換内容を確認</b><div class="note">下の対応表のとおり変換します。工程の行を1つのスケジュールにまとめるかを選べます。</div></div>
+        <div class="step"><div class="n">STEP 3</div><b>結果を確認して保存</b><div class="note">スケジュール数・項目数・数式を解釈できなかった行の一覧を表示し、新しいデータ用Excelとして保存します。</div></div>
+      </div>
+      <div class="tbl-wrap" style="margin-top:12px"><table class="t">
+        <tr><th>現行Excel</th><th>新データ</th><th>変換ルール</th></tr>
+        <tr><td>I1 開始日／I3 スケール</td><td>設定 PROJECT_START／SCALE_DAYS</td><td>そのまま</td></tr>
+        <tr><td>I2 週表示</td><td>設定 VIEW_OFFSET_DAYS</td><td>(I2 − 1) × 7 日</td></tr>
+        <tr><td>B列＋インデント</td><td>スケジュール 対象名・親ID</td><td>インデントが1段浅い直前のスケジュールを親にする</td></tr>
+        <tr><td>F列 色名（D-Blue など13色）</td><td>項目マスタ＋項目の項目マスタID</td><td>色名ごとに項目を作る（名称はあとで変更）</td></tr>
+        <tr><td>F列「見出し」「項」</td><td>スケジュール 種別</td><td>そのまま</td></tr>
+        <tr><td>I列 開始／J列 終了</td><td>項目 開始日／終了日</td><td>数式は計算結果の日付を取り込む</td></tr>
+        <tr><td>I列の =Jn+k</td><td>項目 先行項目ID／ずらし日数</td><td>単純な形だけ連動として取り込む。それ以外は日付だけ</td></tr>
+        <tr><td>親行の =MIN／=MAX</td><td>（保存しない）</td><td>親スケジュールの集計として自動計算されるので取り込まない</td></tr>
+        <tr><td>G列 責任者</td><td>スケジュール 責任者</td><td>そのまま</td></tr>
+      </table></div>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<input type="file" id="pickFile" accept=".xlsx,.xlsm" hidden>
+<div id="modalRoot"></div>
+<div class="tip" id="tip" hidden></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+/* ===== date utils (day numbers, UTC) ===== */
+const D=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+const ISO=n=>new Date(n*864e5).toISOString().slice(0,10);
+const YMD=n=>{const t=new Date(n*864e5);return[t.getUTCFullYear(),t.getUTCMonth()+1,t.getUTCDate()]};
+const dim=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();
+const dow=n=>((n+4)%7+7)%7;
+const fmt=n=>{const[y,m,d]=YMD(n);return `${String(y).slice(2)}/${String(m).padStart(2,'0')}/${String(d).padStart(2,'0')}`};
+const TODAY=D('2026-12-03');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const lum=h=>{const n=parseInt(h.slice(1),16);const r=n>>16,g=n>>8&255,b=n&255;return(0.299*r+0.587*g+0.114*b)/255};
+const fg=c=>c.text||(lum(c.color)>0.6?'#1a1a1a':'#ffffff');
+
+/* ===== sample data (画像2と現行Excelの一部を例として再現) ===== */
+const S={
+ set:{name:'サンプル商事',sub:'基幹システム刷新 業務移行計画',pstart:'2025-09-01',scale:30,offset:395,week:1,today:1,nonwork:[0,6],count:'WORKDAY',shownw:1},
+ hol:[{d:'2026-12-29',t:'休日',n:'年末年始休業'},{d:'2026-12-30',t:'休日',n:'年末年始休業'},{d:'2026-12-31',t:'休日',n:'年末年始休業'},{d:'2027-01-01',t:'休日',n:'元日'},{d:'2027-01-09',t:'出勤日',n:'土曜出勤（切替準備）'},{d:'2027-01-11',t:'休日',n:'成人の日'},{d:'2027-02-11',t:'休日',n:'建国記念の日'},{d:'2027-02-23',t:'休日',n:'天皇誕生日'}],
+ cats:[
+  {id:'C01',name:'要件',color:'#8c8c8c',legend:1,on:1},
+  {id:'C02',name:'設計',color:'#a6a6a6',legend:0,on:1},
+  {id:'C03',name:'開発/ITA',color:'#b5b000',legend:1,on:1},
+  {id:'C04',name:'ITB/ST',color:'#0f6a1e',legend:1,on:1},
+  {id:'C05',name:'UAT',color:'#c8461b',legend:1,on:1},
+  {id:'C06',name:'シミュレーション①',color:'#6f2da8',legend:1,on:1},
+  {id:'C07',name:'導入検証',color:'#4e3a8e',legend:0,on:1},
+  {id:'C08',name:'改善',color:'#5e4fa2',legend:0,on:1},
+  {id:'C09',name:'外部待ち',color:'#9a9a9a',legend:0,on:1},
+  {id:'C10',name:'ITB/ST2',color:'#1e7b3c',legend:1,on:1},
+  {id:'C11',name:'UAT2',color:'#b9503a',legend:1,on:1},
+  {id:'C12',name:'チェックリスト',color:'#1f3864',legend:0,on:1},
+  {id:'C13',name:'展開・切替',color:'#4472c4',legend:0,on:1},
+  {id:'C14',name:'教育・説明会',color:'#2e5597',legend:0,on:1}],
+ sts:[{id:'S1',name:'オンスケ',color:'#2f80ed'},{id:'S2',name:'小遅延（リカバリー可）',color:'#f2b705'},{id:'S3',name:'遅延（スケジュール変更）',color:'#e5484d'}],
+ rows:[
+  ['G1','', 10,'見出し','開発','',''],
+  ['P1','G1',10,'項','Step2 機能開発','',''],
+  ['R01','P1',10,'通常','AIスキャン','A社','S1'],
+  ['R02','P1',20,'通常','AIスキャン','B社','S1'],
+  ['R03','P1',30,'通常','会計連携①仕入計上','A社','S1'],
+  ['R04','P1',40,'通常','会計連携①仕入計上','C社','S1'],
+  ['R05','P1',50,'通常','（追加）会計連携②工場原料対応','A社','S1'],
+  ['R06','P1',60,'通常','（追加）会計連携②工場原料対応','C社','S1'],
+  ['R07','P1',70,'通常','外部倉庫入庫オンライン','A社','S1'],
+  ['R08','P1',80,'通常','バーコードスキャン対応','A社','S1'],
+  ['R09','P1',90,'通常','名変売上、出庫売上時の単量計算','A社','S1'],
+  ['K1','G1',20,'項','追加・付帯案件','',''],
+  ['R10','K1',100,'通常','（追加）分析基盤連携','D社','S1'],
+  ['R11','K1',110,'通常','トレース連携.csv','A社','S1'],
+  ['R12','K1',120,'通常','持出販売における伝票発行処理支援機能','A社','S1'],
+  ['R13','K1',130,'通常','持出販売における伝票発行処理支援機能','E社','S1'],
+  ['R14','K1',140,'通常','（付帯）アウトパックデータ連携','A社','S2'],
+  ['R15','K1',150,'通常','（付帯）アウトパックデータ連携','E社','S1'],
+  ['G0','', 20,'見出し','業務移行','',''],
+  ['G2','G0',10,'項','西日本 供給','',''],
+  ['R24','G2',10,'通常','オリエンテーション','','S1'],
+  ['G3','G2',20,'通常','事業部（製品群）','',''],
+  ['R20','G3',10,'通常','製品群A','','S1'],
+  ['R21','G3',20,'通常','製品群B','','S1'],
+  ['R22','G3',30,'通常','製品群C','','S1'],
+  ['R23','G3',40,'通常','製品群D（本社・拠点B・拠点C）','','S1'],
+  ['G4','', 30,'見出し','インフラ','',''],
+  ['P4','G4',10,'項','基盤構築','',''],
+  ['R30','P4',10,'通常','サーバー・ネットワーク','A社','S1'],
+  ['R31','P4',20,'通常','端末・プリンター入替','B社','S1']
+ ].map(([id,parent,order,kind,name,vendor,st])=>({id,parent,order,kind,name,vendor,st,owner:''})),
+ bars:[],
+ marks:[
+  {id:'M4',type:'point',row:'R09',start:'2027-04-01'}],
+ ui:{scr:'file',collapsed:new Set(['G3']),compact:false,sel:'',f:{ven:'',st:'',cat:'',kw:''}}
+};
+let seq=0;const B=(row,cat,s,e,label,pred,lag)=>{const id='B'+String(++seq).padStart(4,'0');S.bars.push({id,row,cat,s:D(s),e:D(e),label:label||'',pred:pred||'',lag:lag??1});return id};
+B('R01','C03','2026-10-01','2026-10-31','開発');B('R01','C04','2026-11-01','2026-11-30','ITB（11月FT）');B('R01','C04','2026-12-01','2026-12-31','ITB');B('R01','C07','2027-01-01','2027-03-31','導入検証（拠点A：1〜3月）');B('R01','C08','2027-04-01','2027-05-31');B('R01','C08','2027-06-01','2027-06-01','本番稼働');
+B('R02','C03','2026-10-01','2026-11-15');B('R02','C04','2026-11-16','2026-12-31','ITB');B('R02','C07','2027-01-01','2027-03-31','導入検証（拠点A：1〜3月）');B('R02','C08','2027-04-01','2027-05-31');
+for(const r of['R03','R04']){B(r,'C04','2026-10-01','2026-11-30');B(r,'C05','2026-12-01','2026-12-31');B(r,'C06','2027-01-01','2027-03-31')}
+{const a=B('R05','C02','2026-10-12','2026-10-23');const b=B('R05','C03','2026-10-24','2026-12-11','開発（〜12/11）',a,1);const c=B('R05','C04','2026-12-16','2027-01-15','ITB',b,5);B('R05','C06','2027-01-16','2027-03-31','シミュ①で合流',c,1)}
+B('R06','C03','2026-11-01','2026-12-11','開発');B('R06','C04','2026-12-14','2026-12-14','ITB準備完了');B('R06','C04','2026-12-16','2027-01-15','ITB');B('R06','C06','2027-01-16','2027-03-31','シミュ①で合流');
+B('R07','C09','2026-10-01','2027-03-31','外部ITB待ち（外部倉庫側の開発完了待ち／内部ITB1完了）');
+B('R08','C03','2026-10-01','2026-11-30','再改修/ITA');B('R08','C04','2026-12-01','2027-01-15','ITB');B('R08','C06','2027-01-16','2027-03-31','シミュ①で合流');
+B('R09','C03','2026-10-01','2026-10-31','開発');B('R09','C04','2026-11-01','2026-11-30','ST');B('R09','C05','2026-12-01','2026-12-31','UAT(重点)');B('R09','C06','2027-01-01','2027-03-31');
+B('R10','C01','2026-10-01','2026-11-30');B('R10','C03','2026-12-01','2027-01-31');B('R10','C04','2027-02-01','2027-02-28');B('R10','C05','2027-03-01','2027-04-15');
+B('R11','C01','2026-10-01','2026-10-31');B('R11','C03','2026-11-01','2027-02-28');B('R11','C10','2027-03-01','2027-05-31');B('R11','C11','2027-06-01','2027-07-31');
+B('R12','C01','2026-10-01','2026-10-15');B('R12','C03','2026-10-16','2027-03-31','内部設計〜開発/ITA');B('R12','C10','2027-04-01','2027-05-31');B('R12','C11','2027-06-01','2027-07-31');
+B('R30','C01','2026-10-01','2026-11-30','設計');B('R30','C03','2026-12-01','2027-02-28','構築');B('R30','C04','2027-03-01','2027-03-31','結合');
+B('R31','C03','2027-01-11','2027-03-19','入替');
+B('R13','C01','2026-10-01','2026-10-31');B('R13','C03','2026-11-01','2027-03-31');B('R13','C10','2027-04-01','2027-05-31');B('R13','C11','2027-06-01','2027-07-31');
+B('R14','C01','2026-10-05','2026-11-30','要領書');B('R14','C14','2026-12-01','2026-12-31','レビュー');B('R14','C03','2027-01-01','2027-04-15');B('R14','C10','2027-04-16','2027-05-31');B('R14','C11','2027-06-01','2027-07-31');
+B('R15','C01','2026-10-01','2026-10-31');B('R15','C03','2026-11-01','2027-03-31');B('R15','C10','2027-04-01','2027-05-31');B('R15','C11','2027-06-01','2027-07-31');
+B('R24','C14','2027-04-24','2027-06-23');
+for(const[r,s1,e1,e2]of[['R20','2027-06-24','2027-08-22','2027-08-29'],['R21','2027-07-01','2027-08-29','2027-09-12'],['R22','2027-07-15','2027-09-12','2027-09-19'],['R23','2027-07-29','2027-09-26','2027-10-03']]){const a=B(r,'C12',s1,e1);B(r,'C13',ISO(D(e1)+1),e2,'',a,1)}
+
+/* ===== tree helpers ===== */
+const kids=p=>S.rows.filter(r=>r.parent===p).sort((a,b)=>a.order-b.order);
+const hasKids=id=>S.rows.some(r=>r.parent===id);
+const lvl=r=>{if(r.kind==='見出し')return 0;if(r.kind==='項')return 1;const p=r.parent&&S.rows.find(x=>x.id===r.parent);return Math.max(2,p?lvl(p)+1:2)};
+const depth=r=>{let d=0,p=r.parent;while(p){d++;p=(S.rows.find(x=>x.id===p)||{}).parent}return d};
+const desc=id=>{const out=[];const w=p=>kids(p).forEach(k=>{out.push(k);w(k.id)});w(id);return out};
+const cat=id=>S.cats.find(c=>c.id===id)||{name:'?',color:'#999'};
+let HOL=new Map();const rebuildHol=()=>{HOL=new Map(S.hol.map(h=>[D(h.d),h]))};rebuildHol();
+const WD=()=>S.set.count==='WORKDAY';
+const isWork=n=>{const h=HOL.get(n);if(h)return h.t==='出勤日';return!S.set.nonwork.includes(dow(n))};
+const cnt=(s,e)=>{if(!WD())return e-s+1;let c=0;for(let n=s;n<=e;n++)if(isWork(n))c++;return c};
+const days=b=>cnt(b.s,b.e);
+const unit=()=>WD()?'稼働日':'日';
+const endFrom=(s,N)=>{if(!WD())return s+N-1;let n=s,c=isWork(s)?1:0;while(c<N&&n<s+3650){n++;if(isWork(n))c++}return n};
+const startFrom=(e,N)=>{if(!WD())return e-N+1;let n=e,c=isWork(e)?1:0;while(c<N&&n>e-3650){n--;if(isWork(n))c++}return n};
+const afterPred=(pe,lag)=>{if(!WD()||lag<=0)return pe+lag;let n=pe,k=lag;while(k>0){n++;if(isWork(n))k--}return n};
+const lagOf=(pe,s)=>{if(!WD()||s<=pe)return s-pe;let k=0;for(let n=pe+1;n<=s;n++)if(isWork(n))k++;return Math.max(1,k)};
+const nextWork=n=>{while(!isWork(n))n++;return n};
+function matches(r){const f=S.ui.f;
+  if(f.ven&&r.vendor!==f.ven)return false;
+  if(f.st&&r.st!==f.st)return false;
+  if(f.cat&&!S.bars.some(b=>b.row===r.id&&b.cat===f.cat))return false;
+  if(f.kw&&!r.name.includes(f.kw))return false;return true}
+const filtering=()=>{const f=S.ui.f;return!!(f.ven||f.st||f.cat||f.kw)};
+function visibleRows(){const out=[];const fl=filtering();
+  const walk=p=>{for(const r of kids(p)){const k=hasKids(r.id);
+    if(fl){const ok=k?desc(r.id).some(x=>!hasKids(x.id)&&matches(x)):matches(r);if(!ok)continue}
+    out.push(r);if(k&&!S.ui.collapsed.has(r.id))walk(r.id)}};
+  walk('');return out}
+
+/* ===== scale ===== */
+let G={};
+function geom(){const st=S.set,sc=+st.scale,mon=sc>=28;
+  let left=D(st.pstart)+(+st.offset);
+  const W=mon?96:sc===1?26:sc<7?30:sc<14?30:44;
+  let maxN=Math.max(...S.bars.map(b=>b.e),...S.marks.map(m=>D(m.end||m.start)),TODAY)+31;
+  if(mon){const[y,m]=YMD(left);left=D(`${y}-${String(m).padStart(2,'0')}-01`);
+    const li=y*12+m-1;const[my,mm]=YMD(maxN);const cols=Math.max(12,my*12+mm-1-li+1);
+    const x=n=>{const[a,b,c]=YMD(n);return(a*12+b-1-li)*W+(c-1)/dim(a,b)*W};
+    const colStart=i=>{const t=li+i;return D(`${Math.floor(t/12)}-${String(t%12+1).padStart(2,'0')}-01`)};
+    G={mon,W,cols,left,x,colStart,sc,total:cols*W,xEnd:n=>x(n+1)}}
+  else{if(sc%7===0){left-=((dow(left)-st.week)%7+7)%7}
+    const cols=Math.max(Math.ceil((maxN-left)/sc)+1,Math.ceil(900/W));
+    const x=n=>(n-left)/sc*W;G={mon,W,cols,left,x,colStart:i=>left+i*sc,sc,total:cols*W,xEnd:n=>x(n+1)}}
+  G.dayOf=px=>Math.floor(G.mon?(()=>{const i=Math.floor(px/G.W),s=G.colStart(i),[y,m]=YMD(s);return s+(px-i*G.W)/G.W*dim(y,m)})():G.left+px/G.W*G.sc)}
+
+/* ===== render gantt ===== */
+const LW={add:34,ven:88,name:280,st:52};const LT=LW.name+LW.ven+LW.st+LW.add;
+function lanes(bars){const ends=[];const out=bars.slice().sort((a,b)=>a.s-b.s).map(b=>{let i=ends.findIndex(e=>e<b.s);if(i<0){i=ends.length;ends.push(0)}ends[i]=isMS(b)?Math.max(b.e,G.dayOf(G.x(b.s)+20+[...(b.label||cat(b.cat).name)].length*12)):b.e;return{b,lane:i}});return{out,n:Math.max(1,ends.length)}}
+function headerHTML(){const g=G;const tiers=[];
+  const cols=[...Array(g.cols).keys()].map(i=>g.colStart(i));
+  const group=(key,lab,cls)=>{let html='',cur=null,w=0,l='';cols.forEach((s,i)=>{const k=key(s);if(k!==cur){if(cur!==null)html+=`<div style="width:${w}px;${cls?cls(cur):''}">${l}</div>`;cur=k;w=0;l=lab(s)}w+=g.W});html+=`<div style="width:${w}px;${cls?cls(cur):''}">${l}</div>`;return html};
+  const yb=y=>`background:var(${y%2?'--year-a':'--year-b'})`;
+  tiers.push(`<div class="tier y">${group(s=>YMD(s)[0],s=>YMD(s)[0]+'年',k=>yb(k))}</div>`);
+  tiers.push(`<div class="tier">${group(s=>YMD(s)[0]*12+YMD(s)[1],s=>{const[y,m]=YMD(s);return g.mon?(m===1||s===cols[0]?`${String(y).slice(2)}/${m}`:m):m+'月'},k=>yb(Math.floor((k-1)/12)))}</div>`);
+  if(!g.mon){tiers.push(`<div class="tier">${cols.map(s=>`<div style="width:${g.W}px">${String(YMD(s)[2]).padStart(2,'0')}</div>`).join('')}</div>`);
+    if(g.sc===1||(g.sc>=7&&g.sc<14))tiers.push(`<div class="tier">${cols.map(s=>`<div style="width:${g.W}px" class="${g.sc===1&&!isWork(s)?'hol':''}">${'日月火水木金土'[dow(s)]}</div>`).join('')}</div>`)}
+  const h=tiers.length*23;
+  return `<div class="ghead"><div class="lhead" style="width:${LT}px;height:${h}px"><div style="width:${LW.add}px"><span class="hadd" aria-hidden="true">＋</span></div><div style="width:${LW.name}px">対象</div><div style="width:${LW.st}px">Status</div><div style="width:${LW.ven}px">担当</div></div><div class="tiers" style="width:${g.total}px">${tiers.join('')}</div></div>`}
+function gridBg(){const g=G;return `background-image:repeating-linear-gradient(90deg,transparent 0 ${g.W-1}px,var(--line) ${g.W-1}px ${g.W}px)`}
+const isMS=b=>b.s===b.e;
+function barHTML(b,top,h,mini){const c=cat(b.cat);const x=G.x(b.s),w=Math.max(3,G.xEnd(b.e)-x);
+  if(isMS(b)){const cx=x+w/2-8;return `<div class="b ms${mini?' mini':''}${!mini&&S.ui.sel===b.id?' sel':''}" data-bar="${b.id}" style="left:${cx}px;top:${top}px;height:${h}px"><span class="dia" style="background:${c.color}"></span>${mini?'':esc(b.label||c.name)}</div>`}
+  return `<div class="b${mini?' mini':''}${!mini&&S.ui.sel===b.id?' sel':''}" data-bar="${b.id}" style="left:${x}px;width:${w}px;top:${top}px;height:${h}px;background:${c.color};color:${fg(c)}">${mini?'':'<span class="rz l" data-rz="l"></span>'+esc(b.label||c.name)+'<span class="rz" data-rz="r"></span>'}</div>`}
+function renderGantt(){geom();const comp=S.ui.compact;const RH=comp?22:30,BH=comp?16:22;
+  const rows=visibleRows();let html=headerHTML()+'<div class="gbody" style="position:relative">';
+  let prevName=null,prevParent=null;
+  for(const r of rows){const k=hasKids(r.id),col=S.ui.collapsed.has(r.id),d=depth(r);
+    const st=S.sts.find(s=>s.id===r.st);
+    const same=!k&&r.name===prevName&&r.parent===prevParent;prevName=k?null:r.name;prevParent=r.parent;
+    let track='',rh=r.kind==='見出し'?RH+10:r.kind==='項'?RH+4:RH,warn='';
+    const isK=r.kind==='項';const noBar=k||isK;
+    if(r.kind==='見出し'){track=''}
+    else if(isK&&!(k&&col&&S.bars.some(b=>desc(r.id).some(d=>d.id===b.row)))){track=`<div class="kline" title="区切り線（種別: 項）" style="width:${G.total}px;top:${rh/2-1}px"></div>`}
+    else if(k){const ds=desc(r.id).map(x=>x.id);const bs=S.bars.filter(b=>ds.includes(b.row));
+      if(col&&bs.length){const L=lanes(bs);const mh=comp?5:7;rh=Math.max(RH,L.n*(mh+2)+8);track=L.out.map(({b,lane})=>barHTML(b,4+lane*(mh+2),mh,true)).join('')}
+      else if(bs.length){const s=Math.min(...bs.map(b=>b.s)),e=Math.max(...bs.map(b=>b.e));track=`<div class="sum" title="集計 ${fmt(s)}〜${fmt(e)}" style="left:${G.x(s)}px;width:${G.xEnd(e)-G.x(s)}px;top:${rh/2-4}px"></div>`}}
+    else{const bs=S.bars.filter(b=>b.row===r.id);const L=lanes(bs);rh=RH+(L.n-1)*(BH+4);
+      track=L.out.map(({b,lane})=>barHTML(b,(RH-BH)/2+lane*(BH+4),BH,false)).join('');
+      track+=S.marks.filter(m=>m.type==='point'&&m.row===r.id).map(m=>`<div class="pt" title="${esc(m.label||'')} ${m.start}" style="left:${G.x(D(m.start))}px;top:${(RH-12)/2}px"></div>`).join('')}
+    const kindCls=r.kind==='見出し'?'k-h':r.kind==='項'?'k-k':'';
+    html+=`<div class="row ${kindCls}" data-row="${r.id}" style="height:${rh}px">
+      <div class="lc" style="width:${LT}px">
+        <div class="c-add" style="width:${LW.add}px"><button type="button" data-addmenu="${r.id}" title="スケジュールまたは項目を追加" aria-label="スケジュールまたは項目を追加" aria-haspopup="menu">＋</button></div>
+        <div class="c-name" data-edit-row="${r.id}" style="width:${LW.name}px;padding-left:${6+lvl(r)*22}px;${same?'color:transparent;box-shadow:0 -1px 0 0 var(--panel)':''}${k||r.kind!=='通常'?';font-weight:700':''}">${k?`<button type="button" class="tg" data-tg="${r.id}" aria-label="${col?'開く':'閉じる'}" style="color:var(--ink2)">${col?'▸':'▾'}</button>`:''}<span class="tx" title="${esc(r.name)}（ダブルクリックでスケジュールの編集）">${esc(r.name)}</span>${warn}</div>
+        <div class="c-st" style="width:${LW.st}px">${st?`<span class="dot" title="${esc(st.name)}" style="background:${st.color}"></span>`:''}</div>
+        <div class="c-ven" style="width:${LW.ven}px">${esc(r.vendor)}</div>
+      </div>
+      <div class="tr" data-track="${r.id}" style="width:${G.total}px;${gridBg()}">${track}</div></div>`}
+  if(!rows.length)html+=`<div class="note" style="padding:24px">条件に合うスケジュールがありません。絞り込みを解除してください。</div>`;
+  // overlay
+  let ov='';if(G.sc===1&&!G.mon&&+S.set.shownw){for(let i=0;i<G.cols;i++){const n=G.colStart(i);if(!isWork(n))ov+=`<div class="nw" style="left:${i*G.W}px;width:${G.W}px"></div>`}}
+  for(const m of S.marks){if(m.type==='band'){const x=G.x(D(m.start));ov+=`<div class="band" style="left:${x}px;width:${G.xEnd(D(m.end))-x}px"><span>${esc(m.label)}</span></div>`}
+    if(m.type==='line')ov+=`<div class="vl" style="left:${G.xEnd(D(m.start))}px;border-color:${m.color}"><span style="color:${m.color}">▼ ${esc(m.label)}</span></div>`}
+  if(+S.set.today)ov+=`<div class="today" title="今日 ${fmt(TODAY)}" style="left:${G.x(TODAY)}px"></div>`;
+  html+=`<div class="ov" style="left:${LT}px;width:${G.total}px">${ov}</div></div>`;
+  document.getElementById('gin').innerHTML=html;
+  // toolbar state
+  document.querySelectorAll('#scaleSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.s===(+S.set.scale>=28?30:+S.set.scale)));
+  document.getElementById('tStart').value=ISO(D(S.set.pstart)+(+S.set.offset));
+  renderLegend();}
+function renderLegend(){document.getElementById('catLegend').innerHTML=S.cats.filter(c=>c.legend&&c.on).map(c=>`<span class="chip" style="background:${c.color};color:${fg(c)}">${esc(c.name)}</span>`).join('');
+  void S.sts.map(s=>`<span style="display:inline-flex;gap:4px;align-items:center"><span class="dot" style="background:${s.color}"></span>${esc(s.name)}</span>`).join('<span class="note">／</span>')}
+function fillFilters(){const v=[...new Set(S.rows.map(r=>r.vendor).filter(Boolean))];
+  const fv=document.getElementById('fVen'),fs=document.getElementById('fSt'),fc=document.getElementById('fCat');
+  fv.innerHTML='<option value="">すべて</option>'+v.map(x=>`<option>${esc(x)}</option>`).join('');fv.value=S.ui.f.ven;
+  fs.innerHTML='<option value="">すべて</option>'+S.sts.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');fs.value=S.ui.f.st;
+  fc.innerHTML='<option value="">すべて</option>'+S.cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');fc.value=S.ui.f.cat}
+
+/* ===== dependency ===== */
+function cascade(id,seen=new Set()){if(seen.has(id))return;seen.add(id);const p=S.bars.find(b=>b.id===id);
+  for(const b of S.bars.filter(x=>x.pred===id)){const N=days(b);b.s=afterPred(p.e,+b.lag);b.e=endFrom(b.s,Math.max(1,N));cascade(b.id,seen)}}
+function createsCycle(barId,pred){let cur=pred;const seen=new Set();while(cur){if(cur===barId)return true;if(seen.has(cur))return true;seen.add(cur);cur=(S.bars.find(b=>b.id===cur)||{}).pred}return false}
+
+/* ===== tooltip / drag ===== */
+const tip=document.getElementById('tip');
+const gw=document.getElementById('gwrap');
+gw.addEventListener('pointermove',e=>{const el=e.target.closest('.b');if(!el||drag){tip.hidden=true;return}
+  const b=S.bars.find(x=>x.id===el.dataset.bar);const c=cat(b.cat);const r=S.rows.find(x=>x.id===b.row);const p=b.pred&&S.bars.find(x=>x.id===b.pred);
+  tip.innerHTML=`<b>${esc(b.label||c.name)}</b>${r.vendor?esc(r.vendor)+' / ':''}${esc(r.name)}<br>項目: ${esc(c.name)}<br>${isMS(b)?`◆ マイルストン ${fmt(b.s)}`:`${fmt(b.s)} 〜 ${fmt(b.e)}（${days(b)}${unit()}${WD()?`・暦${b.e-b.s+1}日`:''}）`}${p?`<br>先行: ${esc(p.label||cat(p.cat).name)} ＋${b.lag}${unit()}`:''}${!isWork(b.s)?'<br>⚠ 開始日が非稼働日です':''}<br><span style="color:var(--ink2)">ダブルクリックで編集・右クリックでメニュー</span>`;
+  tip.hidden=false;const x=Math.min(e.clientX+14,innerWidth-290);tip.style.left=x+'px';tip.style.top=(e.clientY+14)+'px'});
+gw.addEventListener('pointerleave',()=>tip.hidden=true);
+let drag=null;let undoStack=[];
+const pushUndo=()=>{undoStack.push(JSON.stringify({bars:S.bars,rows:S.rows}));if(undoStack.length>50)undoStack.shift()};
+function undo(){const v=undoStack.pop();if(!v){toast('元に戻せる操作はありません');return}const o=JSON.parse(v);S.bars=o.bars;S.rows=o.rows;dirty();fillFilters();renderGantt();toast('元に戻しました')}
+document.getElementById('undoBtn').onclick=undo;
+const clearDrop=()=>document.querySelectorAll('.row.drop,.row.nodrop').forEach(r=>r.classList.remove('drop','nodrop'));
+gw.addEventListener('pointerdown',e=>{if(e.button!==0||S.ui.ro)return;const el=e.target.closest('.b');if(!el||el.classList.contains('mini'))return;
+  const b=S.bars.find(x=>x.id===el.dataset.bar);drag={el,b,x0:e.clientX,y0:e.clientY,s0:b.s,e0:b.e,n0:days(b),mode:isMS(b)?'move':(e.target.dataset.rz||'move'),moved:false,target:b.row};el.setPointerCapture(e.pointerId)});
+gw.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;if(!drag.moved&&Math.hypot(dx,dy)<4)return;drag.moved=true;hideCtx();
+  const perDay=G.mon?G.W/30.4:G.W/G.sc;let dd=Math.round(dx/perDay);if(e.shiftKey&&!G.mon)dd=Math.round(dd/G.sc)*G.sc;const b=drag.b;
+  if(drag.mode==='r'){b.e=Math.max(b.s,drag.e0+dd)}
+  else if(drag.mode==='l'){b.s=Math.min(b.e,drag.s0+dd)}
+  else if(drag.s0===drag.e0){b.s=b.e=drag.s0+dd}
+  else{b.s=drag.s0+dd;b.e=WD()?endFrom(b.s,drag.n0):drag.e0+dd}
+  drag.el.classList.add('drag');const x=G.x(b.s);drag.el.style.left=(drag.s0===drag.e0?x+(G.xEnd(b.s)-x)/2-8:x)+'px';drag.el.style.width=Math.max(3,G.xEnd(b.e)-x)+'px';
+  clearDrop();let msg='';
+  if(drag.mode==='move'){drag.el.style.transform=`translateY(${dy}px)`;const under=document.elementFromPoint(e.clientX,e.clientY);const rowEl=under&&under.closest('.row');
+    if(rowEl){const rid=rowEl.dataset.row;const ok=!hasKids(rid)&&S.rows.find(x=>x.id===rid).kind==='通常';rowEl.classList.add(ok?'drop':'nodrop');drag.target=ok?rid:drag.b.row;if(rid!==drag.b.row){const r=S.rows.find(x=>x.id===rid);msg=ok?`<br>→ ${r.vendor?esc(r.vendor)+' / ':''}${esc(r.name)} へ移動`:'<br>親スケジュール・見出し・項には置けません'}}}
+  tip.hidden=false;tip.innerHTML=`<b>${fmt(b.s)} 〜 ${fmt(b.e)}</b>${days(b)}${unit()}${msg}<br><span style="color:var(--ink2)">Escで取消</span>`;tip.style.left=Math.min(e.clientX+14,innerWidth-220)+'px';tip.style.top=(e.clientY+14)+'px'});
+function endDrag(apply){const d=drag;drag=null;tip.hidden=true;clearDrop();if(!d)return;
+  if(!apply){d.b.s=d.s0;d.b.e=d.e0;renderGantt();toast('ドラッグを取り消しました');return}
+  if(d.moved){const now={s:d.b.s,e:d.b.e};d.b.s=d.s0;d.b.e=d.e0;pushUndo();d.b.s=now.s;d.b.e=now.e;
+    if(d.mode==='move'&&d.target!==d.b.row){d.b.row=d.target;S.ui.collapsed.delete(S.rows.find(r=>r.id===d.target).parent)}
+    if(d.b.pred&&d.mode!=='r'){d.b.lag=lagOf(S.bars.find(x=>x.id===d.b.pred).e,d.b.s)}
+    cascade(d.b.id);S.ui.sel=d.b.id;dirty();renderGantt()}
+  else{S.ui.sel=d.b.id;document.querySelectorAll('.b.sel').forEach(x=>x.classList.remove('sel'));d.el.classList.add('sel')}}
+gw.addEventListener('pointerup',()=>endDrag(true));
+gw.addEventListener('dblclick',e=>{const er=e.target.closest('[data-edit-row]');if(er&&!e.target.dataset.tg){openRow(er.dataset.editRow);return}const el=e.target.closest('.b');if(el&&!el.classList.contains('mini'))openBar(el.dataset.bar)});
+/* context menu */
+const ctx=document.createElement('div');ctx.className='ctx';ctx.hidden=true;ctx.setAttribute('role','menu');document.body.appendChild(ctx);
+function hideCtx(){ctx.hidden=true}
+gw.addEventListener('contextmenu',e=>{const er=e.target.closest('[data-edit-row]');
+  if(er){e.preventDefault();const rid=er.dataset.editRow;const k=hasKids(rid);
+    ctx.innerHTML=`<button type="button" role="menuitem" data-act="expall" ${k?'':'disabled'}>すべて展開する</button><button type="button" role="menuitem" data-act="colall" ${k?'':'disabled'}>すべて折りたたむ</button><hr><button type="button" role="menuitem" data-act="editrow">スケジュールの編集<span class="k">ダブルクリック</span></button>`;
+    ctx.dataset.id='';ctx.dataset.row=rid;ctx.hidden=false;ctx.style.left=Math.min(e.clientX,innerWidth-210)+'px';ctx.style.top=Math.min(e.clientY,innerHeight-130)+'px';ctx.querySelector('button:not(:disabled)').focus();return}
+  const el=e.target.closest('.b');if(!el||el.classList.contains('mini'))return;e.preventDefault();
+  const b=S.bars.find(x=>x.id===el.dataset.bar);S.ui.sel=b.id;document.querySelectorAll('.b.sel').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');
+  ctx.innerHTML=`<button type="button" role="menuitem" data-act="edit">編集<span class="k">ダブルクリック</span></button><button type="button" role="menuitem" data-act="dup">直後に複製</button><button type="button" role="menuitem" data-act="unpred" ${b.pred?'':'disabled'}>先行項目を外す</button><hr><button type="button" role="menuitem" class="del" data-act="del">削除<span class="k">Delete</span></button>`;
+  ctx.dataset.id=b.id;ctx.hidden=false;const r=ctx.getBoundingClientRect();ctx.style.left=Math.min(e.clientX,innerWidth-190)+'px';ctx.style.top=Math.min(e.clientY,innerHeight-170)+'px';ctx.querySelector('button').focus()});
+function showAddMenu(rid,btn){const r=S.rows.find(x=>x.id===rid);const k=hasKids(rid);
+  ctx.innerHTML=`<button type="button" role="menuitem" data-act="addrow">${k?'この中にスケジュールを追加':'この下にスケジュールを追加'}<span class="k">SC-03</span></button><button type="button" role="menuitem" data-act="addbar" ${k?'disabled title="親スケジュールには項目を置けません"':r.kind!=='通常'?'disabled title="見出し・項には項目を置けません"':''}>このスケジュールに項目を追加<span class="k">SC-02</span></button>`;
+  ctx.dataset.id='';ctx.dataset.row=rid;ctx.hidden=false;const b=btn.getBoundingClientRect();ctx.style.left=Math.min(b.right+4,innerWidth-230)+'px';ctx.style.top=Math.min(b.top,innerHeight-100)+'px';ctx.querySelector('button').focus()}
+ctx.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a||a.disabled)return;
+  if(['expall','colall','editrow'].includes(a.dataset.act)){const rid=ctx.dataset.row;hideCtx();const ids=[rid,...desc(rid).map(x=>x.id)].filter(hasKids);
+    if(a.dataset.act==='editrow'){openRow(rid);return}
+    if(a.dataset.act==='expall')ids.forEach(x=>S.ui.collapsed.delete(x));else ids.forEach(x=>S.ui.collapsed.add(x));
+    document.querySelectorAll('#lvSeg button').forEach(x=>x.classList.remove('on'));renderGantt();return}
+  if(a.dataset.act==='addrow'||a.dataset.act==='addbar'){const rid=ctx.dataset.row;hideCtx();const r=S.rows.find(x=>x.id===rid);
+    if(a.dataset.act==='addbar')openBar(null,{row:rid});else openRow(null,hasKids(rid)?{parent:rid,order:Math.max(0,...kids(rid).map(x=>x.order))+10}:{parent:r.parent,order:r.order+0.5});return}
+  const id=ctx.dataset.id;hideCtx();if(a.dataset.act!=='edit'&&roBlock())return;const b=S.bars.find(x=>x.id===id);if(!b)return;
+  if(a.dataset.act==='edit')openBar(id);
+  if(a.dataset.act==='del')deleteBar(id);
+  if(a.dataset.act==='unpred'){pushUndo();b.pred='';dirty();renderGantt();toast('先行項目を外しました',true)}
+  if(a.dataset.act==='dup'){pushUndo();const n={...b,id:'B'+String(++seq).padStart(4,'0'),pred:b.id,lag:1};n.s=afterPred(b.e,1);n.e=endFrom(n.s,days(b));S.bars.push(n);S.ui.sel=n.id;dirty();renderGantt();toast('直後に複製しました',true)}});
+document.addEventListener('pointerdown',e=>{if(!ctx.hidden&&!ctx.contains(e.target))hideCtx()});
+function deleteBar(id){if(roBlock())return;pushUndo();S.bars.forEach(x=>{if(x.pred===id)x.pred=''});S.bars=S.bars.filter(x=>x.id!==id);if(S.ui.sel===id)S.ui.sel='';dirty();renderGantt();toast('項目を削除しました',true)}
+
+/* ===== スケジュールの並べ替え（対象名をドラッグ。配下のスケジュールも一緒に動く） ===== */
+let rdrag=null;
+const clearIns=()=>document.querySelectorAll('.row.ins-b,.row.ins-a,.row.ins-i,.row.ins-x,.row.rsrc').forEach(r=>r.classList.remove('ins-b','ins-a','ins-i','ins-x','rsrc'));
+function rowPlan(src,tgt,where){const s=S.rows.find(r=>r.id===src),t=S.rows.find(r=>r.id===tgt);
+  if(tgt===src||desc(src).some(x=>x.id===tgt))return{err:'自分の配下には移動できません'};
+  const parent=where==='i'?t.id:t.parent;const P=parent?S.rows.find(r=>r.id===parent):null;
+  if(s.kind==='見出し'&&P)return{err:'見出しは最上位にしか置けません'};
+  if(s.kind==='項'&&(!P||P.kind!=='見出し'))return{err:'項は見出しの直下にしか置けません'};
+  if(P&&P.kind==='通常'&&S.bars.some(b=>b.row===P.id))return{err:'項目を持つスケジュールの中には入れられません'};
+  return{parent,tgt,where,P}}
+gw.addEventListener('pointerdown',e=>{if(e.button!==0||drag||S.ui.ro)return;const c=e.target.closest('[data-edit-row]');if(!c||e.target.dataset.tg)return;
+  rdrag={src:c.dataset.editRow,x0:e.clientX,y0:e.clientY,on:false,el:c,pid:e.pointerId,plan:null}});
+gw.addEventListener('pointermove',e=>{if(!rdrag)return;
+  if(!rdrag.on){if(Math.hypot(e.clientX-rdrag.x0,e.clientY-rdrag.y0)<6)return;
+    if(filtering()){toast('絞り込み中は並べ替えできません。絞り込みを解除してください');rdrag=null;return}
+    rdrag.on=true;hideCtx();try{rdrag.el.setPointerCapture(rdrag.pid)}catch(_){};gw.classList.add('rmoving');
+    const ids=new Set([rdrag.src,...desc(rdrag.src).map(x=>x.id)]);document.querySelectorAll('.row[data-row]').forEach(r=>{if(ids.has(r.dataset.row))r.classList.add('rsrc')})}
+  {const gr=gw.getBoundingClientRect();if(e.clientY>gr.bottom-28)gw.scrollTop+=16;else if(e.clientY<gr.top+90)gw.scrollTop-=16}
+  document.querySelectorAll('.row.ins-b,.row.ins-a,.row.ins-i,.row.ins-x').forEach(r=>r.classList.remove('ins-b','ins-a','ins-i','ins-x'));
+  const u=document.elementFromPoint(e.clientX,e.clientY);const rowEl=u&&u.closest('.row[data-row]');rdrag.plan=null;let msg='';
+  if(rowEl){const tid=rowEl.dataset.row;const rc=rowEl.getBoundingClientRect();const lower=e.clientY>rc.top+rc.height/2;
+    const where=!lower?'b':(hasKids(tid)&&!S.ui.collapsed.has(tid)?'i':'a');const p=rowPlan(rdrag.src,tid,where);const t=S.rows.find(r=>r.id===tid);
+    if(p.err){rowEl.classList.add('ins-x');msg=`<span style="color:var(--today)">${p.err}</span>`}
+    else{rowEl.classList.add(where==='b'?'ins-b':where==='a'?'ins-a':'ins-i');rdrag.plan=p;
+      msg=where==='i'?`「${esc(t.name)}」の中の先頭へ`:`「${esc(t.name)}」の${where==='b'?'上':'下'}へ`}}
+  const s=S.rows.find(r=>r.id===rdrag.src);const n=desc(rdrag.src).length;
+  tip.hidden=false;tip.innerHTML=`<b>${esc(s.name)}</b>${n?`配下のスケジュール${n}件も一緒に移動<br>`:''}${msg||'移動先の行へ動かしてください'}<br><span style="color:var(--ink2)">Escで取消</span>`;
+  tip.style.left=Math.min(e.clientX+14,innerWidth-260)+'px';tip.style.top=(e.clientY+14)+'px'});
+function endRowDrag(apply){const d=rdrag;rdrag=null;if(!d)return;if(!d.on)return;gw.classList.remove('rmoving');clearIns();tip.hidden=true;
+  if(!apply){toast('並べ替えを取り消しました');return}
+  if(!d.plan){toast('ここには移動できません');return}
+  const p=d.plan,s=S.rows.find(r=>r.id===d.src);if(p.where!=='i'&&p.parent===s.parent){const sib0=kids(s.parent);const i0=sib0.indexOf(s),it=sib0.findIndex(r=>r.id===p.tgt);if(it===i0||(p.where==='b'&&it===i0+1)||(p.where==='a'&&it===i0-1))return}
+  pushUndo();const sib=kids(p.parent).filter(r=>r.id!==s.id);const i=p.where==='i'?0:sib.findIndex(r=>r.id===p.tgt)+(p.where==='b'?0:1);
+  sib.splice(i,0,s);s.parent=p.parent;sib.forEach((r,k)=>r.order=(k+1)*10);if(p.where==='i')S.ui.collapsed.delete(p.parent);
+  dirty();renderGantt();const n=desc(s.id).length;toast(`「${s.name}」を移動しました${n?`（配下${n}件も一緒に）`:''}`,true)}
+gw.addEventListener('pointerup',()=>endRowDrag(true));
+gw.addEventListener('pointercancel',()=>endRowDrag(false));
+
+/* ===== 読み取り専用・表示モード ===== */
+function roBlock(){if(S.ui.ro){toast('読み取り専用です。変更するときは「読み取り専用」のチェックを外してください');return true}return false}
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(_){return null}};const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
+function setRO(on){S.ui.ro=!!on;document.body.classList.toggle('ro',S.ui.ro);const c=document.getElementById('roChk');if(c)c.checked=S.ui.ro;lsSet('gantt.ro',S.ui.ro?'1':'0')}
+function curTheme(){const t=document.documentElement.dataset.theme;if(t)return t;return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
+function setTheme(t){document.documentElement.dataset.theme=t;lsSet('gantt.theme',t);document.querySelectorAll('#themeSeg button').forEach(b=>{const on=b.dataset.th===t;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
+document.getElementById('roChk').addEventListener('change',e=>{setRO(e.target.checked);if(S.ui.sel){S.ui.sel=''}renderGantt();toast(S.ui.ro?'読み取り専用にしました。追加・変更・削除はできません':'編集できるようにしました')});
+document.getElementById('themeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(b)setTheme(b.dataset.th)});
+setRO(lsGet('gantt.ro')==='1');setTheme(lsGet('gantt.theme')||curTheme());
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(drag){endDrag(false);return}if(rdrag&&rdrag.on){endRowDrag(false);return}if(!ctx.hidden){hideCtx();return}}
+  const tag=(e.target.tagName||'');if(/INPUT|SELECT|TEXTAREA/.test(tag)||mroot.innerHTML)return;
+  if((e.key==='Delete'||e.key==='Backspace')&&S.ui.sel&&S.ui.scr==='gantt'){e.preventDefault();deleteBar(S.ui.sel)}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}});
+gw.addEventListener('click',e=>{const t=e.target;
+  if(t.dataset.tg){S.ui.collapsed.has(t.dataset.tg)?S.ui.collapsed.delete(t.dataset.tg):S.ui.collapsed.add(t.dataset.tg);renderGantt();return}
+  const am=t.closest('[data-addmenu]');if(am){showAddMenu(am.dataset.addmenu,am);return}
+  const mini=t.closest('.b.mini');if(mini){const r=t.closest('.row').dataset.row;S.ui.collapsed.delete(r);renderGantt();return}
+  const tr=t.closest('[data-track]');if(tr&&t===tr){S.ui.sel='';document.querySelectorAll('.b.sel').forEach(x=>x.classList.remove('sel'))}});
+/* 空白ドラッグで左右スクロール（クリックだけなら何もしない） */
+let pan=null;gw.addEventListener('pointerdown',e=>{if(e.button!==0||drag)return;const tr=e.target.closest('[data-track]');if(!tr||e.target!==tr)return;pan={x0:e.clientX,sl:gw.scrollLeft,on:false};tr.setPointerCapture(e.pointerId)});
+gw.addEventListener('pointermove',e=>{if(!pan)return;const dx=e.clientX-pan.x0;if(!pan.on&&Math.abs(dx)<4)return;pan.on=true;gw.classList.add('panning');gw.scrollLeft=pan.sl-dx});
+window.addEventListener('pointerup',()=>{if(pan){pan=null;gw.classList.remove('panning')}});
+
+/* ===== modal: SC-02 項目の登録 ===== */
+const mroot=document.getElementById('modalRoot');
+function close(){mroot.innerHTML=''}
+mroot.addEventListener('pointerdown',e=>{if(e.target.classList.contains('mask'))close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+function rowOptions(sel,leafOnly){const out=[];const walk=(p,d)=>kids(p).forEach(r=>{const k=hasKids(r.id);if(!(leafOnly&&(k||r.kind!=='通常')))out.push(`<option value="${r.id}" ${r.id===sel?'selected':''}>${'　'.repeat(d)}${r.vendor?esc(r.vendor)+' ／ ':''}${esc(r.name)}</option>`);else out.push(`<option disabled>${'　'.repeat(d)}${esc(r.name)}</option>`);walk(r.id,d+1)});walk('',0);return out.join('')}
+function openBar(id,pre={}){if(roBlock())return;const b=id?S.bars.find(x=>x.id===id):{id:null,row:pre.row||'R01',cat:'',s:pre.s??TODAY,e:(pre.s??TODAY)+29,label:'',pred:'',lag:1};
+  let catSel=b.cat;
+  mroot.innerHTML=`<div class="mask"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mbT">
+   <h2 id="mbT"><span class="sc">SC-02</span>${id?'項目の編集':'項目の登録'}</h2>
+   <label class="fld"><span class="req">スケジュール（担当 ／ 対象）</span><select id="bRow">${rowOptions(b.row,true)}</select><small>同じスケジュールに何個でも登録できます</small></label>
+   <div class="fld"><span class="req">項目</span><div class="catpick" id="bCat">${S.cats.filter(c=>c.on||c.id===b.cat).map(c=>`<button type="button" data-c="${c.id}" class="${c.id===b.cat?'on':''}" style="background:${c.color};color:${fg(c)}">${esc(c.name)}</button>`).join('')}</div><small>項目マスタ（SC-04）で登録した名称と色から選びます</small></div>
+   <div class="form" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+     <label class="fld"><span class="req">開始日</span><input type="date" id="bS" value="${ISO(b.s)}"></label>
+     <label class="fld"><span class="req">終了日</span><input type="date" id="bE" value="${ISO(b.e)}"></label>
+     <label class="fld"><span>日数（${unit()}）</span><input type="number" id="bD" min="1" value="${days(b)}"><small>2つ入れると残りを自動計算。開始日＝終了日（1日）はマイルストン◆</small></label>
+   </div>
+   <label class="fld"><span>表示ラベル</span><input type="text" id="bL" value="${esc(b.label)}" placeholder="空欄なら項目名を表示（例: ITB（11月FT））"></label>
+   <div class="form" style="grid-template-columns:2fr 1fr">
+     <label class="fld"><span>先行項目</span><select id="bP"><option value="">なし</option>${S.bars.filter(x=>x.id!==b.id).filter(x=>x.row===b.row||x.id===b.pred).map(x=>`<option value="${x.id}" ${x.id===b.pred?'selected':''}>${isMS(x)?'◆':''}${esc(x.label||cat(x.cat).name)}（${isMS(x)?fmt(x.s):fmt(x.s)+'〜'+fmt(x.e)}）</option>`).join('')}</select><small>指定すると先行項目の終了に連動して動く</small></label>
+     <label class="fld"><span>ずらし日数</span><input type="number" id="bLag" value="${b.lag}"><small>1＝翌${WD()?'稼働日':'日'}開始</small></label>
+   </div>
+   <div class="warnbox" id="bWarn"></div>
+   <div class="err" id="bErr" role="alert"></div>
+   <div class="foot">${id?'<button type="button" class="btn danger left" id="bDel">削除</button>':''}<button type="button" class="btn" id="bCancel">キャンセル</button><button type="button" class="btn primary" id="bOk">${id?'更新':'登録'}</button></div>
+  </div></div>`;
+  const $=s=>document.getElementById(s);
+  $('bCat').onclick=e=>{const t=e.target.closest('[data-c]');if(!t)return;catSel=t.dataset.c;[...$('bCat').children].forEach(x=>x.classList.toggle('on',x===t))};
+  let last=['bS','bE'];const touch=k=>{last=[last[1],k].filter((v,i,a)=>a.indexOf(v)===i);if(last.length<2)last.unshift(k==='bS'?'bE':'bS')};
+  const recalc=k=>{touch(k);const s=$('bS').value&&D($('bS').value),e=$('bE').value&&D($('bE').value),d=+$('bD').value;
+    const miss=['bS','bE','bD'].find(x=>!last.includes(x));
+    if(miss==='bD'&&s!==''&&e!=='')$('bD').value=cnt(s,e);
+    if(miss==='bE'&&s!==''&&d>0)$('bE').value=ISO(endFrom(s,d));
+    if(miss==='bS'&&e!==''&&d>0)$('bS').value=ISO(startFrom(e,d));warn()};
+  const warn=()=>{const v=$('bS').value;const w=$('bWarn');const ms=v&&v===$('bE').value;$('mbT').lastChild.textContent=(id?'項目の編集':'項目の登録')+(ms?'（◆ マイルストン）':'');if(v&&!isWork(D(v))){w.innerHTML='⚠ 開始日が非稼働日です <button type="button" class="btn" id="bShift">次の稼働日にずらす</button>';$('bShift').onclick=()=>{const n=nextWork(D($('bS').value));const d=+$('bD').value||1;$('bS').value=ISO(n);$('bE').value=ISO(endFrom(n,d));warn()}}else w.innerHTML=''};warn();
+  ['bS','bE','bD'].forEach(k=>$(k).addEventListener('input',()=>recalc(k)));
+  $('bP').onchange=()=>{const p=S.bars.find(x=>x.id===$('bP').value);if(p){const d=+$('bD').value||1;$('bS').value=ISO(afterPred(p.e,+$('bLag').value));$('bE').value=ISO(endFrom(D($('bS').value),d));warn()}};
+  $('bLag').oninput=()=>$('bP').onchange();
+  $('bCancel').onclick=close;
+  if(id)$('bDel').onclick=()=>{close();deleteBar(id)};
+  $('bOk').onclick=()=>{const err=$('bErr');if(!catSel){err.textContent='項目を選んでください。';return}
+    if(!$('bS').value||!$('bE').value){err.textContent='開始日と終了日を入れてください。';return}
+    const s=D($('bS').value),e=D($('bE').value);if(e<s){err.textContent='終了日が開始日より前になっています。終了日を直してください。';return}
+    const pred=$('bP').value;if(id&&pred&&createsCycle(id,pred)){err.textContent='先行項目が循環しています（A→B→A）。別の項目を選んでください。';return}
+    pushUndo();const o=id?b:{id:'B'+String(++seq).padStart(4,'0')};Object.assign(o,{row:$('bRow').value,cat:catSel,s,e,label:$('bL').value.trim(),pred,lag:+$('bLag').value||0});
+    if(!id)S.bars.push(o);cascade(o.id);dirty();close();renderGantt();toast((s===e?'マイルストン':'項目')+(id?'を更新しました':'を登録しました'))};
+  $('bRow').focus()}
+
+/* ===== modal: SC-03 スケジュール編集 ===== */
+function openRow(id,pre={}){if(roBlock())return;const r=id?S.rows.find(x=>x.id===id):{id:null,parent:pre.parent??'P1',order:pre.order??999,kind:'通常',name:'',vendor:'',st:'S1',owner:''};
+  const parents=S.rows.filter(x=>x.id!==r.id&&!(r.id&&desc(r.id).some(d=>d.id===x.id)));
+  const dsc=r.id?desc(r.id):[];const ids=r.id?[r.id,...dsc.map(x=>x.id)]:[];const nb=S.bars.filter(b=>ids.includes(b.row)).length;
+  mroot.innerHTML=`<div class="mask"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mrT">
+   <h2 id="mrT"><span class="sc">SC-03</span>${id?'スケジュールの編集':'スケジュールの追加'}</h2>
+   <div class="form">
+    <label class="fld"><span class="req">対象名</span><input type="text" id="rN" value="${esc(r.name)}"><small>隣のスケジュールと同じ名前なら画面で結合表示</small></label>
+    <label class="fld"><span>担当</span><input type="text" id="rV" value="${esc(r.vendor)}" list="venList"><datalist id="venList">${[...new Set(S.rows.map(x=>x.vendor).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('')}</datalist></label>
+    <label class="fld"><span>親スケジュール</span><select id="rP"><option value="">（最上位）</option>${parents.map(p=>`<option value="${p.id}" ${p.id===r.parent?'selected':''}>${'　'.repeat(depth(p))}${p.vendor?esc(p.vendor)+' ／ ':''}${esc(p.name)}</option>`).join('')}</select></label>
+    <label class="fld"><span class="req">種別</span><select id="rK">${['通常','見出し','項'].map(k=>`<option ${k===r.kind?'selected':''}>${k}</option>`).join('')}</select><small>見出し＝最上位の区分（開発・業務移行・インフラなど）。項＝見出しの下の区切りで、端から端まで細いグレーの線。どちらも項目は置けない</small></label>
+    <label class="fld"><span>ステータス</span><select id="rS"><option value="">なし</option>${S.sts.map(s=>`<option value="${s.id}" ${s.id===r.st?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>
+    <label class="fld"><span>責任者</span><input type="text" id="rO" value="${esc(r.owner)}"></label>
+   </div>
+   ${id?`<div class="note">このスケジュールの項目: ${nb}個${dsc.length?`（子スケジュール${dsc.length}件を含む）`:''}。削除するとスケジュールと中の項目がすべて消えます。</div>`:''}
+   <div class="err" id="rErr" role="alert"></div>
+   <div class="foot">${id?`<button type="button" class="btn danger left" id="rDel">スケジュールを削除</button>`:''}<button type="button" class="btn" id="rCancel">キャンセル</button><button type="button" class="btn primary" id="rOk">${id?'更新':'追加'}</button></div>
+  </div></div>`;
+  const $=s=>document.getElementById(s);$('rCancel').onclick=close;
+  if(id)$('rDel').onclick=()=>{const btn=$('rDel');if(!btn.dataset.ok){btn.dataset.ok=1;btn.textContent=`本当に削除（${dsc.length?`子スケジュール${dsc.length}件・`:''}項目${nb}個）`;return}
+    pushUndo();S.bars.forEach(b=>{if(S.bars.some(x=>x.id===b.pred&&ids.includes(x.row))&&!ids.includes(b.row))b.pred=''});
+    S.rows=S.rows.filter(x=>!ids.includes(x.id));S.bars=S.bars.filter(b=>!ids.includes(b.row));if(S.bars.every(b=>b.id!==S.ui.sel))S.ui.sel='';dirty();close();fillFilters();renderGantt();toast(`スケジュールを削除しました（項目${nb}個）`,true)};
+  $('rOk').onclick=()=>{const n=$('rN').value.trim();if(!n){$('rErr').textContent='対象名を入れてください。';return}
+    if($('rK').value!=='通常'&&S.bars.some(b=>b.row===r.id)){$('rErr').textContent='項目があるスケジュールは「見出し」「項」にできません。先に項目を移すか削除してください。';return}
+    if($('rK').value==='見出し'&&$('rP').value){$('rErr').textContent='「見出し」は最上位にだけ置けます。親スケジュールを「（最上位）」にしてください。';return}
+    const o=id?r:{id:'R'+String(100+S.rows.length),order:r.order<999?r.order:Math.max(0,...S.rows.map(x=>x.order))+10,owner:''};
+    Object.assign(o,{name:n,vendor:$('rV').value.trim(),parent:$('rP').value,kind:$('rK').value,st:$('rS').value,owner:$('rO').value.trim()});
+    if(!id)S.rows.push(o);if(o.parent)S.ui.collapsed.delete(o.parent);dirty();close();fillFilters();renderGantt();toast(id?'スケジュールを更新しました':'スケジュールを追加しました')};
+  $('rN').focus()}
+
+/* ===== SC-04 項目マスタ ===== */
+function renderCats(){const used=id=>S.bars.filter(b=>b.cat===id).length;
+  document.getElementById('catTbl').innerHTML=`<tr><th>並び</th><th>ID</th><th>項目名</th><th>背景色</th><th>表示見本</th><th class="num">使用数</th><th>凡例</th><th>有効</th><th></th></tr>`+
+  S.cats.map((c,i)=>`<tr data-cid="${c.id}"><td><button type="button" class="btn" data-up="${i}" aria-label="上へ" ${i?'':'disabled'}>↑</button> <button type="button" class="btn" data-dn="${i}" aria-label="下へ" ${i<S.cats.length-1?'':'disabled'}>↓</button></td>
+   <td class="mono">${c.id}</td><td><input type="text" id="cn-${c.id}" data-k="name" value="${esc(c.name)}" aria-label="項目名"></td>
+   <td><input type="color" id="cc-${c.id}" data-k="color" value="${c.color}" aria-label="背景色"> <span class="mono">${c.color}</span></td>
+   <td><span class="chip" style="background:${c.color};color:${fg(c)};opacity:${c.on?1:.45}">${esc(c.name)}</span></td>
+   <td class="num">${used(c.id)}</td><td><input type="checkbox" data-k="legend" ${c.legend?'checked':''} aria-label="凡例に表示"></td><td><input type="checkbox" data-k="on" ${c.on?'checked':''} aria-label="有効"></td>
+   <td><button type="button" class="btn" data-delc="${c.id}" ${used(c.id)?'disabled title="使用中のため削除できません"':''}>削除</button></td></tr>`).join('');
+  document.getElementById('stTbl').innerHTML=`<tr><th>ID</th><th>名称</th><th>色</th></tr>`+S.sts.map(s=>`<tr data-sid="${s.id}"><td class="mono">${s.id}</td><td><input type="text" data-sk="name" value="${esc(s.name)}" aria-label="ステータス名"></td><td><input type="color" data-sk="color" value="${s.color}" aria-label="色"> <span class="dot" style="background:${s.color}"></span></td></tr>`).join('')}
+document.getElementById('catTbl').addEventListener('input',e=>{const tr=e.target.closest('tr');const c=S.cats.find(x=>x.id===tr.dataset.cid);const k=e.target.dataset.k;if(!k)return;
+  c[k]=e.target.type==='checkbox'?(e.target.checked?1:0):e.target.value;dirty();
+  if(e.target.type!=='text'){renderCats()}else{tr.querySelector('.chip').textContent=c.name}});
+document.getElementById('catTbl').addEventListener('click',e=>{const t=e.target;
+  if(t.dataset.up){const i=+t.dataset.up;[S.cats[i-1],S.cats[i]]=[S.cats[i],S.cats[i-1]];renderCats();dirty()}
+  if(t.dataset.dn){const i=+t.dataset.dn;[S.cats[i+1],S.cats[i]]=[S.cats[i],S.cats[i+1]];renderCats();dirty()}
+  if(t.dataset.delc){S.cats=S.cats.filter(c=>c.id!==t.dataset.delc);renderCats();dirty();toast('項目を削除しました')}});
+document.getElementById('stTbl').addEventListener('input',e=>{const s=S.sts.find(x=>x.id===e.target.closest('tr').dataset.sid);s[e.target.dataset.sk]=e.target.value;dirty();if(e.target.type==='color')renderCats()});
+document.getElementById('catAdd').onclick=()=>{const n=Math.max(...S.cats.map(c=>+c.id.slice(1)))+1;const id='C'+String(n).padStart(2,'0');S.cats.push({id,name:'新しい項目',color:'#3a7d8c',legend:1,on:1});renderCats();dirty();document.getElementById('cn-'+id).select()};
+
+/* ===== SC-05 設定 ===== */
+function renderSettings(){const s=S.set,$=x=>document.getElementById(x);$('sName').value=s.name;$('sSub').value=s.sub;$('sPStart').value=s.pstart;$('sScale').value=s.scale;$('sOffset').value=s.offset;$('sWeek').value=s.week;$('sToday').value=s.today;$('sCount').value=s.count;$('sShowNw').value=s.shownw;
+  $('nwDays').innerHTML=[...'日月火水木金土'].map((w,i)=>`<label><input type="checkbox" data-wd="${i}" ${s.nonwork.includes(i)?'checked':''}>${w}</label>`).join('');renderHol();hint()}
+function hint(){const s=S.set;document.getElementById('sOffsetDate').value=ISO(D(s.pstart)+(+s.offset));document.getElementById('sOffsetHint').textContent=`開始日から ${s.offset} 日後（現行I2の週数なら ${Math.round(s.offset/7)+1} 相当）`}
+function renderHol(){S.hol.sort((a,b)=>a.d<b.d?-1:1);document.getElementById('holTbl').innerHTML='<tr><th>日付</th><th>曜日</th><th>区分</th><th>名称</th><th></th></tr>'+S.hol.map((h,i)=>`<tr><td class="mono">${h.d.replace(/-/g,'/')}</td><td>${'日月火水木金土'[dow(D(h.d))]}</td><td><span class="chip" style="background:${h.t==='休日'?'var(--accent-soft)':'var(--head)'};color:${h.t==='休日'?'var(--today)':'var(--accent)'}">${h.t}</span></td><td>${esc(h.n)}</td><td><button type="button" class="btn" data-hdel="${i}">削除</button></td></tr>`).join('')}
+document.getElementById('nwDays').addEventListener('change',e=>{const i=+e.target.dataset.wd;const a=S.set.nonwork;e.target.checked?a.push(i):a.splice(a.indexOf(i),1);dirty()});
+document.getElementById('sCount').onchange=e=>{S.set.count=e.target.value;dirty()};
+document.getElementById('sShowNw').onchange=e=>{S.set.shownw=+e.target.value;dirty()};
+document.getElementById('sOffsetDate').addEventListener('change',e=>{if(!e.target.value)return;S.set.offset=Math.max(0,D(e.target.value)-D(S.set.pstart));document.getElementById('sOffset').value=S.set.offset;dirty();hint()});
+document.getElementById('holTbl').addEventListener('click',e=>{const i=e.target.dataset.hdel;if(i===undefined)return;S.hol.splice(+i,1);rebuildHol();renderHol();dirty()});
+document.getElementById('hAdd').onclick=()=>{const d=document.getElementById('hD').value,t=document.getElementById('hT').value,n=document.getElementById('hN').value.trim(),err=document.getElementById('hErr');
+  if(!d){err.textContent='日付を入れてください。';return}if(S.hol.some(h=>h.d===d)){err.textContent='その日付はもう登録されています。一覧から削除してから登録し直してください。';return}
+  err.textContent='';S.hol.push({d,t,n});rebuildHol();renderHol();dirty();document.getElementById('hN').value='';toast(`${d.replace(/-/g,'/')} を${t}として登録しました`)};
+[['sName','name'],['sSub','sub'],['sPStart','pstart'],['sScale','scale'],['sOffset','offset'],['sWeek','week'],['sToday','today']].forEach(([id,k])=>document.getElementById(id).addEventListener('input',e=>{let v=e.target.value;if(k==='scale')v=Math.max(1,Math.min(31,+v||1));if(k==='offset')v=Math.max(0,+v||0);S.set[k]=v;dirty();hint();head()}));
+function head(){document.getElementById('pname').textContent=S.set.name;document.getElementById('psub').textContent=S.set.sub}
+
+/* ===== toolbar ===== */
+document.getElementById('scaleSeg').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;S.set.scale=+b.dataset.s;renderGantt()};
+document.getElementById('tStart').onchange=e=>{if(!e.target.value)return;S.set.offset=Math.max(0,D(e.target.value)-D(S.set.pstart));renderGantt()};
+document.getElementById('lvSeg').onclick=e=>{const b=e.target.closest('[data-lv]');if(!b)return;const lv=+b.dataset.lv;S.ui.collapsed=new Set(S.rows.filter(r=>hasKids(r.id)&&depth(r)>=lv-1).map(r=>r.id));if(lv===9)S.ui.collapsed.clear();document.querySelectorAll('#lvSeg button').forEach(x=>x.classList.toggle('on',x===b));renderGantt()};
+[['fVen','ven'],['fSt','st'],['fCat','cat'],['fKw','kw']].forEach(([id,k])=>document.getElementById(id).addEventListener('input',e=>{S.ui.f[k]=e.target.value.trim();renderGantt()}));
+document.getElementById('fCompact').onchange=e=>{S.ui.compact=e.target.checked;renderGantt()};
+
+
+/* ===== tabs / misc ===== */
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-scr]');if(!b)return;S.ui.scr=b.dataset.scr;hideCtx&&hideCtx();
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  ['gantt','cats','settings','file'].forEach(s=>document.getElementById('scr-'+s).hidden=s!==S.ui.scr);
+  if(S.ui.scr==='gantt'){fillFilters();renderGantt()}if(S.ui.scr==='cats')renderCats();if(S.ui.scr==='settings')renderSettings()};
+let ver=12,isDirty=false;
+function dirty(){isDirty=true;document.getElementById('fileinfo').textContent=`共有フォルダー / SAMPLEスケジュールデータ.xlsx ・ 版 ${ver} ・ 未保存の変更あり`}
+document.getElementById('saveBtn').onclick=()=>{if(!isDirty){toast('変更はありません');return}ver++;isDirty=false;document.getElementById('fileinfo').textContent=`共有フォルダー / SAMPLEスケジュールデータ.xlsx ・ 版 ${ver} ・ 保存済み`;toast(`版 ${ver} として保存しました（モックのため実ファイルには書き込みません）`)};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-toast]');if(t)toast(t.dataset.toast)});
+let tt;function toast(m,withUndo){const el=document.getElementById('toast');el.textContent=m;if(withUndo){const b=document.createElement('button');b.type='button';b.textContent='元に戻す';b.onclick=()=>{el.hidden=true;undo()};el.appendChild(b)}el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,withUndo?5000:2600)}
+
+/* ===== SC-06 起動・参照履歴 ===== */
+let MRU=[
+ {f:'SAMPLEスケジュールデータ.xlsx',p:'サンプル商事',at:'2026-12-03 09:12',v:12},
+ {f:'SAMPLEスケジュールデータ_試算.xlsx',p:'サンプル商事（試算）',at:'2026-12-02 17:40',v:3},
+ {f:'東日本_展開計画.xlsx',p:'東日本 販売',at:'2026-11-28 10:05',v:27},
+ {f:'インフラ拠点展開.xlsx',p:'インフラ拠点展開',at:'2026-11-20 15:31',v:8},
+ {f:'SAMPLEスケジュールデータ_旧.xlsx',p:'サンプル商事',at:'2026-11-12 11:02',v:41}];
+const MRU_MAX=5;
+function renderMru(){document.getElementById('mruCount').textContent=`（${MRU.length}／${MRU_MAX}件）`;
+  document.getElementById('mruTbl').innerHTML=MRU.length?'<tr><th>ファイル名</th><th>プロジェクト名</th><th>最後に開いた日時</th><th class="num">版</th><th></th></tr>'+MRU.map((m,i)=>`<tr><td><button type="button" class="btn" data-open="${i}" style="border:0;padding:2px 0;color:var(--accent);font-weight:700;background:none">${esc(m.f)}</button></td><td>${esc(m.p)}</td><td class="mono">${m.at}</td><td class="num">${m.v}</td><td><button type="button" class="btn" data-mdel="${i}" aria-label="履歴から外す">外す</button></td></tr>`).join(''):'<tr><td class="note">まだ開いたExcelはありません。「Excelを選ぶ」から始めてください。</td></tr>'}
+function nowStr(){const d=new Date();const z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`}
+function openFile(m){applyState(m.data||SAMPLE);MRU=[{...m,at:nowStr()},...MRU.filter(x=>x.f!==m.f)].slice(0,MRU_MAX);renderMru();
+  document.getElementById('fileinfo').textContent=`共有フォルダー / ${m.f} ・ 版 ${m.v} ・ 未保存の変更なし`;ver=m.v;isDirty=false;
+  document.querySelector('[data-scr="gantt"]').click();toast(m.msg||`${m.f} を開きました（モックでは例データを表示）`)}
+document.getElementById('mruTbl').addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o){openFile(MRU[+o.dataset.open]);return}
+  const d=e.target.closest('[data-mdel]');if(d){const m=MRU.splice(+d.dataset.mdel,1)[0];renderMru();toast(`${m.f} を履歴から外しました`)}});
+/* ===== 一覧表形式のExcelを読み込む ===== */
+const snapState=()=>JSON.parse(JSON.stringify({set:S.set,hol:S.hol,cats:S.cats,sts:S.sts,rows:S.rows,bars:S.bars,marks:S.marks}));
+const SAMPLE=snapState();
+function applyState(st){const c=JSON.parse(JSON.stringify(st));Object.assign(S,{set:c.set,hol:c.hol,cats:c.cats,sts:c.sts,rows:c.rows,bars:c.bars,marks:c.marks||[]});
+  S.ui.collapsed=new Set();S.ui.sel='';undoStack=[];seq=Math.max(0,...S.bars.map(b=>+String(b.id).replace(/\D/g,'')||0));rebuildHol();fillFilters();head()}
+function readListExcel(buf,fname){
+  if(typeof XLSX==='undefined')throw new Error('Excelを読む部品（SheetJS）を読み込めませんでした。ネットワークを確認してください');
+  const wb=XLSX.read(buf,{type:'array'});const sh=n=>wb.Sheets[n]?XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:''}):null;
+  const L=sh('一覧');if(!L)throw new Error('「一覧」シートがありません。アプリから出力した一覧表形式のExcelを選んでください');
+  const E0=D('1899-12-30');const day=v=>{if(typeof v==='number'&&v>20000)return E0+Math.round(v);if(typeof v==='string'){const m=v.trim().match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);if(m)return D(`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`)}return null};
+  const str=v=>String(v??'').trim();
+  // 設定
+  const set={...SAMPLE.set};const G0=sh('設定')||[];const kv=Object.fromEntries(G0.map(r=>[str(r['項目']||r['キー']),r['値']]));
+  if(kv['プロジェクト名'])set.name=str(kv['プロジェクト名']);if('サブタイトル' in kv)set.sub=str(kv['サブタイトル']);
+  {const d=day(kv['プロジェクト開始日']);if(d!=null)set.pstart=ISO(d)}
+  {const k=Object.keys(kv).find(k=>k.startsWith('スケール'));if(k&&+kv[k])set.scale=+kv[k]}
+  {const k=Object.keys(kv).find(k=>k.startsWith('表示開始'));if(k&&kv[k]!=='')set.offset=+kv[k]||0}
+  if(kv['週の始まり'])set.week=str(kv['週の始まり']).startsWith('日')?0:1;
+  if(kv['今日線'])set.today=str(kv['今日線']).includes('しない')?0:1;
+  if(kv['休みの曜日']!==undefined){set.nonwork=[...str(kv['休みの曜日'])].map(c=>'日月火水木金土'.indexOf(c)).filter(i=>i>=0)}
+  if(kv['日数の数え方'])set.count=/暦|CALENDAR/.test(str(kv['日数の数え方']))?'CALENDAR':'WORKDAY';
+  if(kv['非稼働日を塗る'])set.shownw=str(kv['非稼働日を塗る']).startsWith('塗らない')?0:1;
+  // 非稼働日
+  const hol=(sh('非稼働日')||[]).map(r=>({d:day(r['日付']),t:str(r['区分'])==='出勤日'?'出勤日':'休日',n:str(r['名称'])})).filter(h=>h.d!=null).map(h=>({...h,d:ISO(h.d)}));
+  // 項目マスタ
+  const cats=[];const pal=['#4472c4','#ed7d31','#70ad47','#ffc000','#5b9bff','#a5a5a5'];
+  for(const r of sh('項目マスタ')||[]){const name=str(r['項目']);if(!name)continue;let col=str(r['色']||r['色（近似）']);if(!/^#?[0-9a-f]{6}$/i.test(col))col=pal[cats.length%pal.length];
+    cats.push({id:str(r['項目ID'])||'C'+String(cats.length+1).padStart(2,'0'),name,color:col.startsWith('#')?col:'#'+col,legend:r['凡例に出す']===''&&r['項目ID']!==undefined?0:1,on:str(r['有効'])===''&&r['有効']!==undefined?0:1})}
+  const catId=name=>{name=str(name);if(!name)return '';let c=cats.find(x=>x.name===name);if(!c){c={id:'C'+String(cats.length+1).padStart(2,'0'),name,color:pal[cats.length%pal.length],legend:1,on:1};cats.push(c)}return c.id};
+  // ステータス
+  const SM=sh('ステータスマスタ');const sts=SM&&SM.length?SM.map((r,i)=>({id:str(r['ステータスID'])||'S'+(i+1),name:str(r['ステータス']),color:str(r['色'])||'#2f80ed'})).filter(x=>x.name):SAMPLE.sts;
+  const stId=n=>{n=str(n);const x=sts.find(s=>s.name===n||s.id===n);return x?x.id:''};
+  // 一覧
+  const rows=[],bars=[],seen=new Map(),ord={};let undated=0,gen=0;
+  for(const r of L){const sid=str(r['スケジュールID']);if(!sid)continue;
+    if(!seen.has(sid)){const parent=str(r['親スケジュールID']);ord[parent]=(ord[parent]||0)+10;
+      const row={id:sid,parent,order:ord[parent],kind:['見出し','項','通常'].includes(str(r['種別']))?str(r['種別']):'通常',name:str(r['対象名']),vendor:str(r['担当']),st:stId(r['Status']),owner:''};seen.set(sid,row);rows.push(row)}
+    const bid=str(r['項目ID']);if(!bid&&!str(r['項目']))continue;
+    const s0=day(r['開始日']),e0=day(r['終了日']);if(s0==null||e0==null||s0>e0){undated++;continue}
+    bars.push({id:bid||'BX'+(++gen),row:sid,cat:catId(r['項目']),s:s0,e:e0,label:str(r['ラベル']),pred:str(r['先行項目ID']),lag:r['ずらし日数']===''?1:+r['ずらし日数']||0})}
+  for(const r of rows)if(r.parent&&!seen.has(r.parent))r.parent='';
+  const ids=new Set(bars.map(b=>b.id));bars.forEach(b=>{if(b.pred&&!ids.has(b.pred))b.pred=''});
+  return {state:{set,hol,cats,sts,rows,bars,marks:[]},rows:rows.length,bars:bars.length,undated}}
+const pickFile=document.getElementById('pickFile');
+document.getElementById('pickBtn').onclick=()=>pickFile.click();
+pickFile.onchange=async()=>{const f=pickFile.files[0];pickFile.value='';if(!f)return;
+  try{const R=readListExcel(await f.arrayBuffer(),f.name);
+    openFile({f:f.name,p:R.state.set.name,v:1,data:R.state,msg:`${f.name} を開きました（スケジュール${R.rows}件・項目${R.bars}個${R.undated?`。日付未定の項目${R.undated}個はガントに出ません`:''}）`})}
+  catch(err){toast(err.message||String(err))}};
+document.getElementById('openBtn').onclick=()=>document.querySelector('[data-scr="file"]').click();
+renderMru();
+fillFilters();head();renderGantt();
+</script>

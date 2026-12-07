@@ -1,0 +1,7 @@
+
+# ---------- 12/6 正式リリース版（v1.0） ----------
+rep('<h3>β版でまだできないこと</h3>','<h3>まだできないこと</h3>')
+rep('<span class="alpha" title="ベータ版">β版</span>','<span class="alpha" title="正式リリース版">v1.0</span>')
+rep('<title>スケジュールボード β版</title>','<title>スケジュールボード</title>')
+src=src.replace('スケジュールボード β版 r','スケジュールボード v1.0 r').replace('スケジュールボード β版 データ用Excel','スケジュールボード データ用Excel')
+assert 'β版' not in src

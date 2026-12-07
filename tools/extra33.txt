@@ -1,0 +1,7 @@
+
+# ---------- 12/6 不具合: マイルストンの文字が場所を取り、翌日から続く項目が下の段に改行される ----------
+rep("ends[i]=isMS(b)?Math.max(b.e,G.dayOf(G.x(b.s)+20+[...(b.label||cat(b.cat).name)].length*12)):b.e;return{b,lane:i}}","ends[i]=b.e;return{b,lane:i}}")
+rep("function barHTML(b,top,h,mini){const c=cat(b.cat);const x=G.x(b.s),w=Math.max(3,G.xEnd(b.e)-x);\n  if(isMS(b)){const cx=x+w/2-8;return `<div class=\"b ms${mini?' mini':''}${!mini&&S.ui.sel===b.id?' sel':''}\" data-bar=\"${b.id}\" style=\"left:${cx}px;top:${top}px;height:${h}px\"><span class=\"dia\" style=\"background:${c.color}\"></span>${mini?'':esc(b.label||c.name)}</div>`}",
+    "function barHTML(b,top,h,mini,maxw){const c=cat(b.cat);const x=G.x(b.s),w=Math.max(3,G.xEnd(b.e)-x);\n  if(isMS(b)){const cx=x+w/2-8;const lw=maxw==null?1e9:maxw-cx-20;const lab=mini||lw<24?'':`<span style=\"display:inline-block;max-width:${Math.min(lw,600)}px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top\">${esc(b.label||c.name)}</span>`;return `<div class=\"b ms${mini?' mini':''}${!mini&&S.ui.sel===b.id?' sel':''}\" data-bar=\"${b.id}\" style=\"left:${cx}px;top:${top}px;height:${h}px;z-index:2\"><span class=\"dia\" style=\"background:${c.color}\"></span>${lab}</div>`}")
+rep("track=L.out.map(({b,lane})=>barHTML(b,(RH-BH)/2+lane*(BH+4),BH,false)).join('');",
+    "track=L.out.map(({b,lane})=>{let mw=null;if(isMS(b)){const nx=L.out.filter(o=>o.lane===lane&&o.b!==b&&o.b.s>b.e).map(o=>o.b.s);if(nx.length)mw=G.x(Math.min(...nx))}return barHTML(b,(RH-BH)/2+lane*(BH+4),BH,false,mw)}).join('');")

@@ -1,0 +1,22 @@
+# ---------- 12/6 性能: 左の固定列を1枚にまとめる（行ごとの sticky をやめる） ----------
+rep("""let html=headerHTML()+'<div class="gbody" style="position:relative">';""","""let html=headerHTML()+'<div class="gbody" style="position:relative;display:flex;flex-wrap:wrap">';let L='',R='';""")
+rep('''    html+=`<div class="row ${kindCls}${S.ui.msel.has(r.id)?' rsel':''}${isRO(r.id)?' ro':''}" data-row="${r.id}" style="height:${rh}px">
+      <div class="lc" style="width:${LT}px">''','''    const rcls=`row ${kindCls}${S.ui.msel.has(r.id)?' rsel':''}${isRO(r.id)?' ro':''}`;
+    L+=`<div class="${rcls}" data-row="${r.id}" style="height:${rh}px">
+      <div class="lc" style="width:${LT}px">''')
+rep('''
+      <div class="tr" data-track="${r.id}" style="width:${G.total}px;${gridBg()}">${track}</div></div>`}''','''</div>`;
+    R+=`<div class="${rcls}" data-row="${r.id}" style="height:${rh}px"><div class="tr" data-track="${r.id}" style="width:${G.total}px;${r.kind!=='通常'?gridBg():''}">${track}</div></div>`}''')
+rep('''if(!rows.length)html+=S.rows.length?`<div class="note" style="padding:24px">''','''if(!rows.length)html+=S.rows.length?`<div class="note" style="padding:24px;width:100%">''')
+rep('''<div class="note" style="padding:24px">スケジュールがまだありません。''','''<div class="note" style="padding:24px;width:100%">スケジュールがまだありません。''')
+rep('''html+=`<div class="ov" style="left:${LT}px;width:${G.total}px">${ov}</div></div>`;''','''html+=`<div class="lpane" style="width:${LT}px">${L}</div><div class="rpane" style="width:${G.total}px;${gridBg()}">${R}<div class="ov" style="left:0;width:${G.total}px">${ov}</div></div></div>`;''')
+rep('.row:hover .lc{background:var(--hover)}','.row:hover .lc,.row.hv .lc{background:var(--hover)}')
+rep('.lc{position:sticky;left:0;z-index:4;display:flex;align-items:stretch;background:var(--panel);border-right:2px solid var(--line2)}','.lc{position:sticky;left:0;z-index:4;display:flex;align-items:stretch;background:var(--panel);border-right:2px solid var(--line2)}\n.lpane{position:sticky;left:0;z-index:4;flex:none;background:var(--panel)}.lpane .lc{position:relative}.rpane{position:relative;flex:none}')
+rep("const clearDrop=","""const rAdd=(el,c)=>document.querySelectorAll('.gwrap .row[data-row="'+CSS.escape(el.dataset.row)+'"]').forEach(x=>x.classList.add(c));
+{let hv='';const gw2=document.getElementById('gwrap');const off=()=>gw2.querySelectorAll('.row.hv').forEach(x=>x.classList.remove('hv'));
+ gw2.addEventListener('pointerover',e=>{const r=e.target.closest&&e.target.closest('.row[data-row]');const id=r?r.dataset.row:'';if(id===hv&&(!r||r.classList.contains('hv')))return;off();hv=id;if(r)rAdd(r,'hv')});
+ gw2.addEventListener('pointerleave',()=>{hv='';off()})}
+const clearDrop=""")
+rep("rowEl.classList.add('ins-x')","rAdd(rowEl,'ins-x')")
+rep("rowEl.classList.add(where==='b'?'ins-b':where==='a'?'ins-a':'ins-i')","rAdd(rowEl,where==='b'?'ins-b':where==='a'?'ins-a':'ins-i')")
+rep("rowEl.classList.add(ok?'drop':'nodrop')","rAdd(rowEl,ok?'drop':'nodrop')")

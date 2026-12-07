@@ -1,0 +1,4 @@
+
+# ---------- 12/6 性能: スクロールの引っかかり（目盛り線を行ごとに描かず1枚にまとめる） ----------
+rep('style="width:${G.total}px;${gridBg()}">${track}','style="width:${G.total}px;${r.kind!==\'通常\'?gridBg():\'\'}">${track}')
+rep("'<div class=\"gbody\" style=\"position:relative\">'","'<div class=\"gbody\" style=\"position:relative;'+gridBg()+';background-position:'+LT+'px 0;background-repeat:repeat-y\">'")
